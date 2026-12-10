@@ -1,0 +1,392 @@
+package com.jarvisxxu.healthtracker.ui.record
+
+import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.jarvisxxu.healthtracker.data.HealthRepository
+import com.jarvisxxu.healthtracker.data.LlmConfigStore
+import com.jarvisxxu.healthtracker.data.ProfileEntity
+import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
+import com.jarvisxxu.healthtracker.domain.HealthRules
+import com.jarvisxxu.healthtracker.domain.TimeUtils
+import com.jarvisxxu.healthtracker.domain.VitalsValidator
+import com.jarvisxxu.healthtracker.ui.common.EditRecordDialog
+import com.jarvisxxu.healthtracker.ui.common.MeasurementTimePicker
+import com.jarvisxxu.healthtracker.ui.common.RecordDetailDialog
+import com.jarvisxxu.healthtracker.ui.common.RecordRow
+import com.jarvisxxu.healthtracker.ui.common.UndoBar
+import com.jarvisxxu.healthtracker.ui.common.VitalsForm
+import com.jarvisxxu.healthtracker.ui.common.VitalsFormState
+import com.jarvisxxu.healthtracker.ui.common.parseOptionalDouble
+import com.jarvisxxu.healthtracker.ui.common.parseOptionalInt
+import com.jarvisxxu.healthtracker.ui.llm.QuickFillDialog
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+@Composable
+fun RecordScreen(
+    repository: HealthRepository,
+    profile: ProfileEntity,
+    llmStore: LlmConfigStore,
+    llmConfigured: Boolean,
+    onOpenHistory: () -> Unit,
+    onOpenImport: () -> Unit,
+    onOpenLlmSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    var todayStart by remember { mutableStateOf(TimeUtils.daysAgoStart(1)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                todayStart = TimeUtils.daysAgoStart(1)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val todayRecords by remember(todayStart) {
+        repository.allRecords.map { records ->
+            records.filter { it.measuredAt >= todayStart }
+        }
+    }.collectAsState(emptyList())
+    val allRecords by repository.allRecords.collectAsState(emptyList())
+    val lastWeight = remember(allRecords) {
+        allRecords.lastOrNull { it.weightKg != null }?.weightKg
+    }
+
+    var form by remember { mutableStateOf(VitalsFormState()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<VitalsRecordEntity?>(null) }
+    var editing by remember { mutableStateOf<VitalsRecordEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<VitalsRecordEntity?>(null) }
+    var showQuickFill by remember { mutableStateOf(false) }
+    var undoRecord by remember { mutableStateOf<VitalsRecordEntity?>(null) }
+    var saveMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(saveMessage) {
+        if (saveMessage != null) {
+            delay(2600)
+            saveMessage = null
+        }
+    }
+
+    LaunchedEffect(undoRecord) {
+        if (undoRecord != null) {
+            delay(8000)
+            undoRecord = null
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                profile.name + "，今天感觉怎么样？",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                "只有想填的项才需要填，留空即可。补录历史改一下测量时间。",
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    VitalsForm(
+                        state = form,
+                        onChange = {
+                            form = it
+                            error = null
+                        },
+                        onPickTime = { showTimePicker = true },
+                        errorMessage = error,
+                        lastWeight = lastWeight,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = save@ {
+                            val systolic = parseOptionalInt(form.systolic)
+                            val diastolic = parseOptionalInt(form.diastolic)
+                            val pulse = parseOptionalInt(form.pulse)
+                            val weight = parseOptionalDouble(form.weight)
+                            listOf(
+                                form.systolic to systolic,
+                                form.diastolic to diastolic,
+                                form.pulse to pulse,
+                                form.weight to weight,
+                            ).forEach { (text, value) ->
+                                if (text.isNotBlank() && value == null) {
+                                    error = "请检查输入，需填写有效数字"
+                                    return@save
+                                }
+                            }
+                            when (val result = VitalsValidator.validate(systolic, diastolic, pulse, weight)) {
+                                is VitalsValidator.Result.Error -> error = result.message
+                                VitalsValidator.Result.Ok -> {
+                                    error = null
+                                    val savedAt = form.measuredAt
+                                    val summary = listOfNotNull(
+                                        systolic?.let { "高压 $it" },
+                                        diastolic?.let { "低压 $it" },
+                                        pulse?.let { "脉搏 $it" },
+                                        weight?.let { "体重 ${HealthRules.formatOneDecimal(it)}" },
+                                    ).joinToString(" · ")
+                                    scope.launch {
+                                        repository.addRecord(
+                                            VitalsRecordEntity(
+                                                measuredAt = savedAt,
+                                                systolic = systolic,
+                                                diastolic = diastolic,
+                                                pulse = pulse,
+                                                weightKg = weight,
+                                                createdAt = System.currentTimeMillis(),
+                                                periodTag = form.period,
+                                            ),
+                                        )
+                                        form = VitalsFormState()
+                                        saveMessage = "已保存 " + TimeUtils.formatTime(savedAt) + " · " + summary
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 50.dp),
+                    ) {
+                        Text("保存记录")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (llmConfigured) {
+                    OutlinedButton(
+                        onClick = { showQuickFill = true },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("一句话填写")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenImport,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("导入历史")
+                    }
+                } else {
+                    TextButton(onClick = onOpenLlmSettings) {
+                        Text("配置大模型后可一句话填写、批量导入历史 ›")
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "今天的记录",
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    "  " + todayRecords.size + " 条",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(onClick = onOpenHistory) {
+                    Text("全部记录 ›")
+                }
+            }
+            if (todayRecords.isEmpty()) {
+                Text(
+                    "今天还没有记录，填写上方任意一项并保存即可。",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            } else {
+                Column {
+                    todayRecords.forEachIndexed { index, record ->
+                        if (index > 0) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
+                        RecordRow(
+                            record = record,
+                            showDate = false,
+                            onEdit = { editing = record },
+                            onDelete = { pendingDelete = record },
+                            onClick = { detail = record },
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(28.dp))
+        }
+
+        saveMessage?.let { message ->
+            UndoBar(
+                message = message,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        if (saveMessage == null) {
+            undoRecord?.let { record ->
+                UndoBar(
+                    message = "已删除 " + TimeUtils.formatTime(record.measuredAt) + " 的记录",
+                    onUndo = {
+                        undoRecord = null
+                        scope.launch {
+                            runCatching { repository.addRecord(record.copy(id = 0L)) }
+                                .onSuccess {
+                                    Log.d("UndoRestore", "恢复成功 newId=" + it + " old=" + record.id)
+                                }
+                                .onFailure {
+                                    Log.e("UndoRestore", "恢复失败", it)
+                                }
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+
+        if (showTimePicker) {
+            MeasurementTimePicker(
+                initialMillis = form.measuredAt,
+                onDismiss = { showTimePicker = false },
+                onConfirm = { millis ->
+                    form = form.copy(measuredAt = millis)
+                    showTimePicker = false
+                },
+            )
+        }
+
+        detail?.let { record ->
+            RecordDetailDialog(
+                record = record,
+                heightCm = profile.heightCm,
+                onDismiss = { detail = null },
+                onEdit = {
+                    editing = record
+                    detail = null
+                },
+                onDelete = {
+                    pendingDelete = record
+                    detail = null
+                },
+            )
+        }
+
+        editing?.let { record ->
+            EditRecordDialog(
+                record = record,
+                onDismiss = { editing = null },
+                onSave = { updated ->
+                    scope.launch { repository.updateRecord(updated) }
+                    editing = null
+                },
+            )
+        }
+
+        if (showQuickFill) {
+            QuickFillDialog(
+                store = llmStore,
+                onDismiss = { showQuickFill = false },
+                onParsed = { parsed ->
+                    val current = form
+                    form = current.copy(
+                        systolic = parsed.systolic?.toString() ?: current.systolic,
+                        diastolic = parsed.diastolic?.toString() ?: current.diastolic,
+                        pulse = parsed.pulse?.toString() ?: current.pulse,
+                        weight = parsed.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: current.weight,
+                        measuredAt = parsed.measuredAt ?: current.measuredAt,
+                    )
+                    showQuickFill = false
+                    error = null
+                },
+            )
+        }
+
+        pendingDelete?.let { record ->
+            AlertDialog(
+                onDismissRequest = { pendingDelete = null },
+                title = { Text("删除这条记录？") },
+                text = {
+                    Text(TimeUtils.formatFull(record.measuredAt) + " 的记录将被永久删除。")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            scope.launch { repository.deleteRecord(record.id) }
+                            undoRecord = record
+                            pendingDelete = null
+                        },
+                    ) {
+                        Text("删除")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDelete = null }) {
+                        Text("取消")
+                    }
+                },
+            )
+        }
+    }
+}

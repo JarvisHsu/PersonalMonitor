@@ -1,0 +1,172 @@
+package com.jarvisxxu.healthtracker.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.jarvisxxu.healthtracker.data.HealthRepository
+import com.jarvisxxu.healthtracker.data.LlmConfigStore
+import com.jarvisxxu.healthtracker.data.ProfileEntity
+import com.jarvisxxu.healthtracker.ui.backup.BackupScreen
+import com.jarvisxxu.healthtracker.ui.export.ExportScreen
+import com.jarvisxxu.healthtracker.ui.history.HistoryScreen
+import com.jarvisxxu.healthtracker.ui.llm.LlmImportScreen
+import com.jarvisxxu.healthtracker.ui.llm.LlmSettingsScreen
+import com.jarvisxxu.healthtracker.ui.me.MeScreen
+import com.jarvisxxu.healthtracker.ui.record.RecordScreen
+import com.jarvisxxu.healthtracker.ui.setup.SetupScreen
+import com.jarvisxxu.healthtracker.ui.trend.TrendScreen
+import kotlinx.coroutines.launch
+
+@Composable
+fun AppRoot(repository: HealthRepository) {
+    val scope = rememberCoroutineScope()
+
+    val profileState by produceState<ProfileState>(ProfileState.Loading, repository) {
+        repository.profile.collect { profile ->
+            value = if (profile == null) ProfileState.Absent else ProfileState.Present(profile)
+        }
+    }
+
+    when (val state = profileState) {
+        ProfileState.Loading -> Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "加载中…",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        ProfileState.Absent -> SetupScreen(
+            onSave = { name, heightCm ->
+                scope.launch { repository.saveProfile(name, heightCm) }
+            },
+        )
+
+        is ProfileState.Present -> MainTabs(repository, state.entity)
+    }
+}
+
+@Composable
+private fun MainTabs(repository: HealthRepository, profile: ProfileEntity) {
+    val context = LocalContext.current
+    val llmConfigStore = remember { LlmConfigStore(context) }
+
+    var tab by remember { mutableStateOf(Tab.RECORD) }
+    var subPage by remember { mutableStateOf(SubPage.NONE) }
+    var llmConfigured by remember { mutableStateOf(llmConfigStore.load().isComplete) }
+
+    BackHandler(enabled = subPage != SubPage.NONE) { subPage = SubPage.NONE }
+
+    when (subPage) {
+        SubPage.HISTORY -> HistoryScreen(
+            repository,
+            profile,
+            onBack = { subPage = SubPage.NONE },
+        )
+
+        SubPage.EXPORT -> ExportScreen(
+            repository,
+            profile,
+            onBack = { subPage = SubPage.NONE },
+        )
+
+        SubPage.BACKUP -> BackupScreen(
+            repository,
+            profile,
+            onBack = { subPage = SubPage.NONE },
+        )
+
+        SubPage.LLM_SETTINGS -> LlmSettingsScreen(
+            llmConfigStore,
+            onBack = { subPage = SubPage.NONE },
+            onSaved = { llmConfigured = llmConfigStore.load().isComplete },
+        )
+
+        SubPage.LLM_IMPORT -> LlmImportScreen(
+            repository,
+            llmConfigStore,
+            onBack = { subPage = SubPage.NONE },
+        )
+
+        SubPage.NONE -> Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                ) {
+                    Tab.entries.forEach { item ->
+                        NavigationBarItem(
+                            selected = tab == item,
+                            onClick = { tab = item },
+                            icon = { Icon(item.icon, contentDescription = item.label) },
+                            label = {
+                                Text(
+                                    text = item.label,
+                                    fontSize = with(LocalDensity.current) { 11.dp.toSp() },
+                                    softWrap = false,
+                                    maxLines = 1,
+                                )
+                            },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize()) {
+                when (tab) {
+                    Tab.RECORD -> RecordScreen(
+                        repository,
+                        profile,
+                        llmConfigStore,
+                        llmConfigured,
+                        onOpenHistory = { subPage = SubPage.HISTORY },
+                        onOpenImport = { subPage = SubPage.LLM_IMPORT },
+                        onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
+                        modifier = Modifier.padding(padding),
+                    )
+
+                    Tab.TREND -> TrendScreen(
+                        repository,
+                        modifier = Modifier.padding(padding),
+                    )
+
+                    Tab.ME -> MeScreen(
+                        repository,
+                        profile,
+                        llmConfigured,
+                        onOpenExport = { subPage = SubPage.EXPORT },
+                        onOpenBackup = { subPage = SubPage.BACKUP },
+                        onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
+                        modifier = Modifier.padding(padding),
+                    )
+                }
+            }
+        }
+    }
+}

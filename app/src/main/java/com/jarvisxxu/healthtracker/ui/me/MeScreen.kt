@@ -1,0 +1,299 @@
+package com.jarvisxxu.healthtracker.ui.me
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.jarvisxxu.healthtracker.data.HealthRepository
+import com.jarvisxxu.healthtracker.data.ProfileEntity
+import com.jarvisxxu.healthtracker.domain.HealthRules
+import kotlinx.coroutines.launch
+
+@Composable
+fun MeScreen(
+    repository: HealthRepository,
+    profile: ProfileEntity,
+    llmConfigured: Boolean,
+    onOpenExport: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenLlmSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val records by remember(repository) { repository.allRecords }.collectAsState(emptyList())
+    var name by remember(profile.name) { mutableStateOf(profile.name) }
+    var height by remember(profile.heightCm) {
+        mutableStateOf(HealthRules.formatOneDecimal(profile.heightCm))
+    }
+    var message by remember { mutableStateOf<String?>(null) }
+    val weight = records.firstOrNull { it.weightKg != null }?.weightKg
+    val bmi = weight?.let { HealthRules.bmi(it, profile.heightCm) }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+    ) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "我的",
+            color = MaterialTheme.colorScheme.onBackground,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Spacer(Modifier.height(14.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "个人档案",
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(20) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("名字") },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = height,
+                    onValueChange = { input ->
+                        height = input.filter { it.isDigit() || it == '.' }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("身高") },
+                    suffix = { Text("cm") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                )
+                if (message != null) {
+                    Text(
+                        text = message!!,
+                        modifier = Modifier.padding(top = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                val saveAction: () -> Unit = {
+                    val heightValue = height.toDoubleOrNull()
+                    if (name.isBlank()) {
+                        message = "名字不能为空"
+                    } else if (heightValue == null) {
+                        message = "请填写身高"
+                    } else if (heightValue >= 50.0 && heightValue <= 250.0) {
+                        scope.launch {
+                            repository.saveProfile(name.trim(), heightValue)
+                            message = "已保存，BMI 将按新身高重新计算"
+                        }
+                    } else {
+                        message = "身高需在 50~250 cm 之间"
+                    }
+                }
+                Button(
+                    onClick = saveAction,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("保存档案")
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "数据概览",
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(10.dp))
+                InfoLine("累计记录", "${records.size} 条")
+                HorizontalDivider(
+                    Modifier.padding(vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+                InfoLine(
+                    "最近一次体重",
+                    if (weight != null) {
+                        HealthRules.formatOneDecimal(weight) + " kg"
+                    } else {
+                        "暂无"
+                    },
+                )
+                HorizontalDivider(
+                    Modifier.padding(vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+                InfoLine(
+                    "按身高 " + HealthRules.formatOneDecimal(profile.heightCm) + " cm 计算",
+                    if (bmi != null) {
+                        "BMI " + HealthRules.formatOneDecimal(bmi) + " · " +
+                            HealthRules.gradeBmi(bmi).label
+                    } else {
+                        "暂无体重数据"
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "更多功能",
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(4.dp))
+                EntryRow(
+                    "导出报告",
+                    "选一段日期，生成含趋势图与明细的图片存进相册",
+                    onOpenExport,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                EntryRow(
+                    "数据备份与恢复",
+                    "导出 JSON 备份文件，换手机或误删时可恢复",
+                    onOpenBackup,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                EntryRow(
+                    "大模型辅助",
+                    if (llmConfigured) {
+                        "已配置 · 支持一句话填写与历史数据导入"
+                    } else {
+                        "未配置 · 配置后可快速导入历史数据"
+                    },
+                    onOpenLlmSettings,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "关于数据",
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = HealthRules.DISCLAIMER,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "所有记录仅保存在本机，应用不申请网络权限，数据不会上传到任何服务器。卸载应用会同时清除全部数据。",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+    }
+}
+
+@Composable
+private fun EntryRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "›",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Text(
+            text = subtitle,
+            modifier = Modifier.padding(top = 2.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            text = value,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
