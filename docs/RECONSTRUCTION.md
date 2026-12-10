@@ -39,6 +39,7 @@ jadx 对两个文件反编译失败（`RecordScreenKt.RecordScreen`、部分超�
 | 验证 | 结果 |
 |---|---|
 | `gradle assembleDebug` | 通过，产出 `app-debug.apk` |
+| `gradle assembleRelease`（含 wrapper 独立构建） | 通过，产出 `app-release-unsigned.apk` **8,379,913 B**；原 APK 8,388,305 B，**体积差 0.1%** |
 | 编译告警 | 6 条，全部是 `Icons.Filled.ArrowBack` / `LocalClipboardManager` 的 deprecation——原 APK 字节码里就是这么写的，属于保真而非缺陷 |
 | Room schema | KSP 导出 `app/schemas/com.jarvisxxu.healthtracker.data.HealthDatabase/2.json`；建表 SQL 与原 APK 内 `_Impl` 常量逐字一致 |
 | 合并后 Manifest | `androidx.startup.InitializationProvider`（3 个 initializer）、`androidx.room.MultiInstanceInvalidationService`、`androidx.profileinstaller.ProfileInstallReceiver` 均与原包一致 |
