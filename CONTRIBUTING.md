@@ -90,3 +90,17 @@ PR 描述写清三件事：
 ---
 
 改功能的动线、测试写法、发布与签名细节见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+
+## 发版规则
+
+1. **版本号在 `app/build.gradle.kts` 里改**：`versionCode` 每次发版 +1（只能增），`versionName` 按语义化版本（如 `1.9.0`）。
+2. **先更新 `CHANGELOG.md`**，写清这一版改了什么、有没有会影响老用户数据的变更。
+3. **打 tag 前确认 PR 已合并、且该提交的 CI 是绿的**——tag 会触发 release job，红着打就等于发了个坏包。
+4. **tag 一旦推送到远端就不再移动。** 发现打错了，不要 `--force` 改 tag，而是发一个新的版本号（`v1.8.2`）。强制移动 tag 会让已经拉取过的人历史不一致。
+5. tag 命名固定 `vX.Y.Z`，用附注 tag：`git tag -a v1.9.0 -m "PersonalMonitor v1.9.0"`。
+6. **发布 Release 时要上传签名的 APK 作为附件**，并在说明里写：
+   - 最低系统版本、安装方式、「未知来源」提示
+   - APK 的 SHA-256（`certutil -hashfile <apk> SHA256`）
+   - 如果包名或签名变了，必须明确写出「需先导出备份再卸载重装」
+7. **签名密钥不可更换**：换 key 会导致老用户无法覆盖安装。`keystore.properties` 与 `.jks` 只在本机保存，永不入库。
+8. 发布顺序：改版本号 → 更新 CHANGELOG → PR 合并 → 本地 `assembleRelease` 出签名包 → 打 tag 推送 → 创建 Release 并上传 APK。
