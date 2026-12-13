@@ -141,31 +141,23 @@ class MeScreenTest {
     }
 
     @Test
-    fun `显示反馈问题与功能建议两个入口`() {
+    fun `只剩一个反馈与建议入口`() {
         render()
 
-        compose.onNodeWithText("反馈问题").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("功能建议").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("反馈与建议").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("报告问题或提建议").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("反馈问题").assertDoesNotExist()
+        compose.onNodeWithText("功能建议").assertDoesNotExist()
     }
 
     @Test
-    fun `点反馈问题触发打开 bug 模板的回调`() {
-        val opened = mutableListOf<IssueKind>()
-        render(onOpenIssue = { opened.add(it) })
+    fun `点反馈与建议触发打开弹窗的回调`() {
+        var opened = false
+        render(onOpenFeedback = { opened = true })
 
-        compose.onNodeWithText("反馈问题").performScrollTo().performClick()
+        compose.onNodeWithText("反馈与建议").performScrollTo().performClick()
 
-        assertEquals(listOf(IssueKind.BUG), opened)
-    }
-
-    @Test
-    fun `点功能建议触发打开 feature 模板的回调`() {
-        val opened = mutableListOf<IssueKind>()
-        render(onOpenIssue = { opened.add(it) })
-
-        compose.onNodeWithText("功能建议").performScrollTo().performClick()
-
-        assertEquals(listOf(IssueKind.FEATURE), opened)
+        assertTrue("点击「反馈与建议」应触发 onOpenFeedback", opened)
     }
 
     @Test
@@ -256,7 +248,7 @@ class MeScreenTest {
     private fun render(
         llmConfigured: Boolean = false,
         onOpenBackup: () -> Unit = {},
-        onOpenIssue: (IssueKind) -> Unit = {},
+        onOpenFeedback: () -> Unit = {},
     ) {
         compose.setContent {
             PersonalMonitorTheme {
@@ -267,7 +259,7 @@ class MeScreenTest {
                     onOpenExport = {},
                     onOpenBackup = onOpenBackup,
                     onOpenLlmSettings = {},
-                    onOpenIssue = onOpenIssue,
+                    onOpenFeedback = onOpenFeedback,
                     now = { NOW },
                 )
             }

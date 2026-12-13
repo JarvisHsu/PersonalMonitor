@@ -89,6 +89,8 @@ android {
 
     buildFeatures {
         compose = true
+        // 反馈弹窗要读 versionName / versionCode，AGP 8 起需显式开启
+        buildConfig = true
     }
 
     packaging {

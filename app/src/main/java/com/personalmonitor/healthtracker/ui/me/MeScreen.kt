@@ -50,7 +50,7 @@ fun MeScreen(
     onOpenExport: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenLlmSettings: () -> Unit,
-    onOpenIssue: (IssueKind) -> Unit = {},
+    onOpenFeedback: () -> Unit = {},
     modifier: Modifier = Modifier,
     now: () -> Long = System::currentTimeMillis,
 ) {
@@ -259,9 +259,7 @@ fun MeScreen(
                     onOpenLlmSettings,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                EntryRow("反馈问题", "报告问题或崩溃") { onOpenIssue(IssueKind.BUG) }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                EntryRow("功能建议", "想要的新功能") { onOpenIssue(IssueKind.FEATURE) }
+                EntryRow("反馈与建议", "报告问题或提建议", onOpenFeedback)
             }
         }
         Spacer(Modifier.height(14.dp))
