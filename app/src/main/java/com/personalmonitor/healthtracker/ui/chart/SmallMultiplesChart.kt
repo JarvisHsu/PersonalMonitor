@@ -38,20 +38,8 @@ import com.personalmonitor.healthtracker.domain.LabelCandidate
 import com.personalmonitor.healthtracker.domain.LabelLayout
 import com.personalmonitor.healthtracker.domain.TimeUtils
 
-/** 每行标题（指标名 + 区间）占用的高度，用于在有限高度里给图表行留出空间。 */
-private val SmallMultipleTitleHeight = 25.dp
-
 /** 日期轴高度。 */
 private val SmallMultipleAxisHeight = 16.dp
-
-/** 底部「N 个时间点」一行的高度。 */
-private val SmallMultipleFooterHeight = 22.dp
-
-/** 行间距与取整余量。 */
-private val SmallMultipleLayoutSlack = 4.dp
-
-/** 图表行的最小绘图高度：再低折线会被压成一条直线。 */
-private val SmallMultipleMinCanvasHeight = 24.dp
 
 @Composable
 fun SmallMultiplesChart(
@@ -82,27 +70,24 @@ fun SmallMultiplesChart(
         val maxTime = times.max()
         val sortedTimes = times.distinct().sorted()
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-            val boundedHeight = constraints.hasBoundedHeight
-            val rows = visibleSeries.size
-            val canvasHeight =
-                if (boundedHeight) {
-                    // 横屏可用高度有限：先按行数均分，再扣掉每行标题与坐标轴、底部说明的高度。
-                    val usable =
-                        maxHeight - SmallMultipleAxisHeight - SmallMultipleFooterHeight -
-                            SmallMultipleLayoutSlack
-                    ((usable / rows) - SmallMultipleTitleHeight)
-                        .coerceIn(SmallMultipleMinCanvasHeight, rowHeight.dp)
-                } else {
-                    // 父级是竖向滚动容器（趋势页）时高度无界，保持原来的固定行高。
-                    rowHeight.dp
-                }
+            // 横屏全屏（高度有界）时不再按可用高度均分：4 行均分后每行只剩约 20dp，
+            // 再高的波动也会被压平。每个子图固定用 rowHeight（调用方传 120dp），
+            // 内容超出一屏时整块纵向滚动；父级本身是滚动容器（趋势页）时高度无界，
+            // 由父级负责滚动，这里不嵌套第二层滚动。
+            val scrollable = constraints.hasBoundedHeight
+            val canvasHeight = rowHeight.dp
             val contentModifier =
-                if (boundedHeight) {
+                if (scrollable) {
                     Modifier.verticalScroll(rememberScrollState())
                 } else {
                     Modifier
                 }
-            Column(modifier = contentModifier.fillMaxWidth()) {
+            Column(
+                modifier =
+                    contentModifier
+                        .fillMaxWidth()
+                        .testTag("chart-scroll"),
+            ) {
                 visibleSeries.forEach { item ->
                     // 窄屏 + 大字号下，固定宽度的左右两列会把中间的图表压得只剩很窄一条，
                     // 右侧「min~max」还会被 72dp 定宽裁掉；改成标题行 + 整宽图表。
@@ -319,6 +304,8 @@ fun SmallMultiplesChart(
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
+                // 滚到底时最后一行与屏幕底部留一点呼吸空间，不贴着系统导航条。
+                Spacer(Modifier.height(6.dp))
             }
         }
     }
