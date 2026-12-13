@@ -30,6 +30,9 @@ jobs:
       - name: Static analysis (ktlint)
         run: ./gradlew ktlintCheck
 
+      - name: Android Lint
+        run: ./gradlew lintDebug
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
