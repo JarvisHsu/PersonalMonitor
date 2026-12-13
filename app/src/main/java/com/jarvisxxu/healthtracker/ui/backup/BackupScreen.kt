@@ -140,8 +140,8 @@ fun BackupScreen(
             val executed =
                 withContext(Dispatchers.IO) {
                     if (replaceAll) {
-                        records.forEach { repository.deleteRecord(it.id) }
-                        repository.addRecords(payload.records.map { it.copy(id = 0L) })
+                        // 一个事务里「清空 + 写入」，避免中途失败留下删了一半的数据
+                        repository.replaceRecords(payload.records.map { it.copy(id = 0L) })
                         payload.records.size to 0
                     } else {
                         val merge = BackupCodec.merge(records, payload.records)

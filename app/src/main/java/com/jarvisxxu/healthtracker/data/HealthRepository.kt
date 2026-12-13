@@ -37,6 +37,11 @@ class HealthRepository(
         recordDao.update(record)
     }
 
+    /** 清空后整体写入（备份「覆盖导入」），在 DAO 层是一个事务。 */
+    suspend fun replaceRecords(records: List<VitalsRecordEntity>) {
+        recordDao.replaceAll(records)
+    }
+
     suspend fun deleteRecord(id: Long) {
         recordDao.deleteById(id)
     }

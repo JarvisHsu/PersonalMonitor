@@ -220,6 +220,36 @@ class HealthDaoTest {
             assertEquals(0, recordDao.count())
         }
 
+    @Test
+    fun `replaceAll 清空旧记录并写入新记录`() =
+        runBlocking {
+            recordDao.insert(record(measuredAt = 1_000L, systolic = 110))
+            recordDao.insert(record(measuredAt = 2_000L, systolic = 115))
+
+            recordDao.replaceAll(
+                listOf(
+                    record(measuredAt = 5_000L, systolic = 130),
+                    record(measuredAt = 6_000L, systolic = 140),
+                ),
+            )
+
+            val all = recordDao.observeAll().first()
+            assertEquals(2, all.size)
+            assertEquals(listOf(6_000L, 5_000L), all.map { it.measuredAt })
+            assertEquals(listOf(140, 130), all.map { it.systolic })
+        }
+
+    @Test
+    fun `replaceAll 传空列表会清空全部记录`() =
+        runBlocking {
+            recordDao.insert(record(measuredAt = 1_000L))
+            recordDao.insert(record(measuredAt = 2_000L))
+
+            recordDao.replaceAll(emptyList())
+
+            assertEquals(0, recordDao.count())
+        }
+
     // ---- 批量与计数 ----
 
     @Test

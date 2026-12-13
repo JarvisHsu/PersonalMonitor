@@ -3,6 +3,7 @@ package com.jarvisxxu.healthtracker.data
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,20 @@ interface VitalsRecordDao {
 
     @Update
     suspend fun update(record: VitalsRecordEntity)
+
+    @Query("DELETE FROM vitals_record")
+    suspend fun deleteAll()
+
+    /**
+     * 清空后整体写入，用于「恢复备份 → 覆盖导入」。
+     *
+     * 必须是 `@Transaction`：先删后插如果中途失败，用户会丢掉全部记录却拿不到新数据。
+     */
+    @Transaction
+    suspend fun replaceAll(records: List<VitalsRecordEntity>) {
+        deleteAll()
+        if (records.isNotEmpty()) insertAll(records)
+    }
 
     @Query("DELETE FROM vitals_record WHERE id = :id")
     suspend fun deleteById(id: Long)
