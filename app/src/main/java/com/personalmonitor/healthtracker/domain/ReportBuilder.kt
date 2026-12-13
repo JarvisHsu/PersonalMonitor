@@ -3,6 +3,7 @@ package com.personalmonitor.healthtracker.domain
 import com.personalmonitor.healthtracker.data.ProfileEntity
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 object ReportBuilder {
     const val PLACEHOLDER = "—"
@@ -114,8 +115,22 @@ data class ReportData(
     val recordCount: Int
         get() = rows.size
 
+    /** 有记录的天数（按天聚合后的行数）。与 [daySpan] 不是一回事。 */
     val dayCount: Int
         get() = chartRows.size
+
+    /**
+     * 所选区间的自然日数，含首尾两天。
+     *
+     * 例如 12-07 到 12-13 应为 7 天，开始与结束是同一天时为 1 天。
+     * 导出页的「覆盖 N 天」用这个值；[dayCount] 表示其中真正有记录的天数。
+     */
+    val daySpan: Int
+        get() {
+            val start = TimeUtils.toLocalDateTime(startMillis).toLocalDate()
+            val end = TimeUtils.toLocalDateTime(endMillis).toLocalDate()
+            return (ChronoUnit.DAYS.between(start, end).toInt() + 1).coerceAtLeast(1)
+        }
 }
 
 data class ReportDayGroup(
