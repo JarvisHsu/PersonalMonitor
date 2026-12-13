@@ -3,7 +3,7 @@
 ## 分层
 
 ```
-app/src/main/java/com/jarvisxxu/healthtracker/
+app/src/main/java/com/personalmonitor/healthtracker/
 ├── MainActivity.kt              Compose 入口，单 Activity
 ├── data/                        持久化与外部配置
 │   ├── ProfileEntity.kt         个人档案（单行表）

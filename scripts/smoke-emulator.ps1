@@ -73,11 +73,11 @@ Write-Host '模拟器已就绪' -ForegroundColor Green
 
 # ---- 安装并启动 ----
 Write-Host "安装 $Apk" -ForegroundColor Cyan
-& $adb -s $serial uninstall 'com.jarvisxxu.healthtracker.debug' 2>$null | Out-Null
+& $adb -s $serial uninstall 'com.personalmonitor.healthtracker.debug' 2>$null | Out-Null
 $apkPath = (Resolve-Path $Apk).Path
 Invoke-Adb -Arguments @('install', '-r', $apkPath) | Out-Null
 Invoke-Adb -Arguments @('shell', 'am', 'start', '-n',
-    'com.jarvisxxu.healthtracker.debug/com.jarvisxxu.healthtracker.MainActivity') | Out-Null
+    'com.personalmonitor.healthtracker.debug/com.personalmonitor.healthtracker.MainActivity') | Out-Null
 Start-Sleep -Seconds 3
 
 # ---- 无障碍树工具 ----

@@ -1,0 +1,260 @@
+package com.personalmonitor.healthtracker.ui.chart
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.personalmonitor.healthtracker.domain.ChartMath
+import com.personalmonitor.healthtracker.domain.HealthRules
+import com.personalmonitor.healthtracker.domain.LabelLayout
+import com.personalmonitor.healthtracker.domain.LabelSlot
+import com.personalmonitor.healthtracker.domain.TimeUtils
+
+@Composable
+fun SmallMultiplesChart(
+    series: List<ChartSeries>,
+    modifier: Modifier = Modifier,
+    rowHeight: Int = 96,
+) {
+    val visibleSeries = series.filter { it.points.isNotEmpty() }
+    if (visibleSeries.isEmpty()) {
+        Box(
+            modifier = modifier.fillMaxWidth().height(rowHeight.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = "暂无数据",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    } else {
+        val textMeasurer = rememberTextMeasurer()
+        val fontScale = 1.0f / LocalDensity.current.fontScale
+        val gridColor = MaterialTheme.colorScheme.outlineVariant
+        val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+        val surfaceColor = MaterialTheme.colorScheme.surface
+        val times = visibleSeries.flatMap { item -> item.points.map { point -> point.time } }
+        val minTime = times.min()
+        val maxTime = times.max()
+        val sortedTimes = times.distinct().sorted()
+        Column(modifier = modifier.fillMaxWidth()) {
+            visibleSeries.forEach { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.width(58.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(modifier = Modifier.size(7.dp).background(item.color, CircleShape))
+                        Text(
+                            text = item.name,
+                            modifier = Modifier.padding(start = 4.dp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    Canvas(modifier = Modifier.weight(1.0f).height(rowHeight.dp)) {
+                        val left = 4.dp.toPx()
+                        val right = 4.dp.toPx()
+                        val top = 18.dp.toPx()
+                        val bottom = 8.dp.toPx()
+                        val chartWidth = size.width - left - right
+                        val chartHeight = size.height - top - bottom
+                        if (chartWidth <= 0.0f || chartHeight <= 0.0f) {
+                            return@Canvas
+                        }
+                        val range =
+                            ChartMath.niceRange(
+                                values = item.points.map { point -> point.value },
+                                desiredTicks = 2,
+                            )
+                        val span = (range.max - range.min).let { if (it > 0.0) it else 1.0 }
+
+                        fun xOf(time: Long): Float =
+                            if (maxTime == minTime) {
+                                left + chartWidth / 2.0f
+                            } else {
+                                val ratio = (time - minTime).toDouble() / (maxTime - minTime).toDouble()
+                                left + (ratio * chartWidth).toFloat()
+                            }
+
+                        fun yOf(value: Double): Float =
+                            (top + chartHeight) -
+                                (((value - range.min) / span).coerceIn(0.0, 1.0) * chartHeight).toFloat()
+
+                        listOf(range.min, range.max).forEach { value ->
+                            val y = yOf(value)
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(left, y),
+                                end = Offset(left + chartWidth, y),
+                                strokeWidth = 1.0f,
+                            )
+                        }
+                        val path = Path()
+                        item.points.forEachIndexed { index, point ->
+                            val x = xOf(point.time)
+                            val y = yOf(point.value)
+                            if (index == 0) {
+                                path.moveTo(x, y)
+                            } else {
+                                path.lineTo(x, y)
+                            }
+                        }
+                        if (item.points.size >= 2) {
+                            drawPath(
+                                path = path,
+                                color = item.color,
+                                style = Stroke(width = 1.8.dp.toPx()),
+                            )
+                        }
+                        item.points.forEach { point ->
+                            val center = Offset(xOf(point.time), yOf(point.value))
+                            drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = center)
+                            drawCircle(color = item.color, radius = 2.2.dp.toPx(), center = center)
+                        }
+                        val valueStyle =
+                            TextStyle(
+                                color = item.color,
+                                fontSize = ((if (item.points.size > 6) 8.0f else 9.0f) * fontScale).sp,
+                            )
+                        val labels =
+                            item.points.map { point ->
+                                val text = HealthRules.formatOneDecimal(point.value)
+                                Triple(xOf(point.time), yOf(point.value), text) to
+                                    textMeasurer
+                                        .measure(text, valueStyle)
+                                        .size.width
+                                        .toFloat()
+                            }
+                        val placements =
+                            LabelLayout.plan(
+                                slots = labels.map { entry -> LabelSlot(entry.first.first, 0, entry.second) },
+                                minGap = 4.0f,
+                            )
+                        labels.forEachIndexed { index, entry ->
+                            val placement = placements[index]
+                            if (placement.draw) {
+                                val layout = textMeasurer.measure(entry.first.third, valueStyle)
+                                val textWidth = layout.size.width.toFloat()
+                                val textHeight = layout.size.height.toFloat()
+                                val pillHeight = textHeight + 1.dp.toPx()
+                                val x =
+                                    (entry.first.first - textWidth / 2.0f)
+                                        .coerceIn(0.0f, size.width - textWidth)
+                                val y =
+                                    (entry.first.second - bottom - textHeight) -
+                                        placement.layer * pillHeight
+                                if (y >= 0.0f) {
+                                    drawRoundRect(
+                                        color = surfaceColor.copy(alpha = 0.85f),
+                                        topLeft = Offset(x - 2.dp.toPx(), y - 1.dp.toPx()),
+                                        size =
+                                            Size(
+                                                width = textWidth + 4.dp.toPx(),
+                                                height = textHeight + 2.dp.toPx(),
+                                            ),
+                                        cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                                    )
+                                    drawText(textLayoutResult = layout, topLeft = Offset(x, y))
+                                }
+                            }
+                        }
+                    }
+                    val values = item.points.map { point -> point.value }
+                    Text(
+                        text =
+                            HealthRules.formatOneDecimal(values.min()) +
+                                "~" + HealthRules.formatOneDecimal(values.max()),
+                        modifier = Modifier.width(72.dp).padding(start = 6.dp),
+                        color = labelColor,
+                        style = MaterialTheme.typography.labelSmall,
+                        softWrap = false,
+                        maxLines = 1,
+                    )
+                }
+            }
+            val tickIndices =
+                if (sortedTimes.size <= 5) {
+                    sortedTimes.indices.toList()
+                } else {
+                    listOf(
+                        0,
+                        sortedTimes.size / 4,
+                        sortedTimes.size / 2,
+                        (sortedTimes.size * 3) / 4,
+                        sortedTimes.size - 1,
+                    ).distinct()
+                }
+            val axisTextStyle = TextStyle(color = labelColor, fontSize = (fontScale * 9.0f).sp)
+            Canvas(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 58.dp, end = 72.dp)
+                        .height(16.dp),
+            ) {
+                val width = size.width
+                val span = (maxTime - minTime).toDouble()
+                var lastRight = Float.NEGATIVE_INFINITY
+                tickIndices.forEach { index ->
+                    val time = sortedTimes[index]
+                    val layout = textMeasurer.measure(TimeUtils.formatMonthDay(time), axisTextStyle)
+                    val textWidth = layout.size.width.toFloat()
+                    val rawX =
+                        if (span <= 0.0) {
+                            width / 2.0f
+                        } else {
+                            (((time - minTime) / span) * width).toFloat()
+                        }
+                    val x =
+                        (rawX - textWidth / 2.0f)
+                            .coerceIn(0.0f, (width - textWidth).coerceAtLeast(0.0f))
+                    if (x >= lastRight + 4.dp.toPx()) {
+                        drawText(textLayoutResult = layout, topLeft = Offset(x, 0.0f))
+                        lastRight = x + textWidth
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    text = sortedTimes.size.toString() + " 个时间点",
+                    modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+                    color = labelColor,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+    }
+}

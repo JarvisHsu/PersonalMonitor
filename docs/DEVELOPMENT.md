@@ -23,7 +23,7 @@
 ## 二、测试放哪、怎么写
 
 ```
-app/src/test/java/com/jarvisxxu/healthtracker/
+app/src/test/java/com/personalmonitor/healthtracker/
 ├── domain/      纯 Kotlin 单测（JUnit4，无 Android）
 ├── data/        Room 真机行为（Robolectric + 内存库 + 直接执行器）
 ├── ui/common/   组件级 Compose 测试

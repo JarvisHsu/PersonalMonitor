@@ -94,7 +94,7 @@ CI（[.github/workflows/android.yml](.github/workflows/android.yml)）在每次 
 ## 目录
 
 ```
-app/src/main/java/com/jarvisxxu/healthtracker/
+app/src/main/java/com/personalmonitor/healthtracker/
   data/      Room 实体/DAO/数据库/仓库 + 大模型配置存储
   domain/    纯 Kotlin：分级规则、统计、聚合、图表数学、报告、CSV、备份、LLM 解析
   ui/        Compose 页面与组件（record / history / trend / chart / export / backup / llm / me / common）
@@ -133,5 +133,7 @@ app/src/main/java/com/jarvisxxu/healthtracker/
 已知问题与待决策项（含每条的影响与建议改法）见 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。
 
 ## License
+
+Copyright 2026 PersonalMonitor Contributors。
 
 Apache License 2.0，见 [LICENSE](LICENSE)。

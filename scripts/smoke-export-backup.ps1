@@ -17,7 +17,7 @@ if (-not $sdk) { $sdk = 'E:\Workspace\.tools\android-sdk' }
 $adb = Join-Path $sdk 'platform-tools\adb.exe'
 $emu = Join-Path $sdk 'emulator\emulator.exe'
 $serial = 'emulator-5554'
-$pkg = 'com.jarvisxxu.healthtracker.debug'
+$pkg = 'com.personalmonitor.healthtracker.debug'
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 function Invoke-Adb {
@@ -131,7 +131,7 @@ Write-Host '模拟器就绪' -ForegroundColor Green
 Write-Host '安装 APK（先卸载保证首启状态）' -ForegroundColor Cyan
 Invoke-Adb -Arguments @('uninstall', $pkg) -IgnoreExitCode | Out-Null
 Invoke-Adb -Arguments @('install', '-r', (Resolve-Path $Apk).Path) -IgnoreExitCode | Out-Null
-Invoke-Adb -Arguments @('shell', 'am', 'start', '-n', "$pkg/com.jarvisxxu.healthtracker.MainActivity") -IgnoreExitCode | Out-Null
+Invoke-Adb -Arguments @('shell', 'am', 'start', '-n', "$pkg/com.personalmonitor.healthtracker.MainActivity") -IgnoreExitCode | Out-Null
 Start-Sleep -Seconds 3
 
 # ---------- 首次设置 + 一条记录 ----------

@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.jarvisxxu.healthtracker"
+    namespace = "com.personalmonitor.healthtracker"
     compileSdk =
         libs.versions.compileSdk
             .get()
@@ -15,7 +15,7 @@ android {
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "com.jarvisxxu.healthtracker"
+        applicationId = "com.personalmonitor.healthtracker"
         minSdk =
             libs.versions.minSdk
                 .get()

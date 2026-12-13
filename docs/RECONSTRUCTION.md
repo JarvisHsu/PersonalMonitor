@@ -7,7 +7,7 @@
 
 | 项 | 值 |
 |---|---|
-| 包名 | `com.jarvisxxu.healthtracker` |
+| 包名 | `com.personalmonitor.healthtracker` |
 | 版本 | versionName 1.8.1 / versionCode 17 |
 | 体积 | APK 8.0 MB，解压 22.3 MB，`classes.dex` + `classes2.dex`，无 native 依赖（只有 `libandroidx.graphics.path.so`） |
 | 签名 | v2/v3 自签名证书 `CN=PersonalMonitor, O=Personal, L=Shenzhen, ST=Guangdong, C=CN` |
@@ -41,7 +41,7 @@ jadx 对两个文件反编译失败（`RecordScreenKt.RecordScreen`、部分超�
 | `gradle assembleDebug` | 通过，产出 `app-debug.apk` |
 | `gradle assembleRelease`（含 wrapper 独立构建） | 通过，产出 `app-release-unsigned.apk` **8,379,913 B**；原 APK 8,388,305 B，**体积差 0.1%** |
 | 编译告警 | 6 条，全部是 `Icons.Filled.ArrowBack` / `LocalClipboardManager` 的 deprecation——原 APK 字节码里就是这么写的，属于保真而非缺陷 |
-| Room schema | KSP 导出 `app/schemas/com.jarvisxxu.healthtracker.data.HealthDatabase/2.json`；建表 SQL 与原 APK 内 `_Impl` 常量逐字一致 |
+| Room schema | KSP 导出 `app/schemas/com.personalmonitor.healthtracker.data.HealthDatabase/2.json`；建表 SQL 与原 APK 内 `_Impl` 常量逐字一致 |
 | 合并后 Manifest | `androidx.startup.InitializationProvider`（3 个 initializer）、`androidx.room.MultiInstanceInvalidationService`、`androidx.profileinstaller.ProfileInstallReceiver` 均与原包一致 |
 | 类/方法对拍 | 过滤编译器合成物（`$$ExternalSyntheticLambda`、`ComposableSingletons`、`WhenMappings`、`$lambda$`）后，应用自身类 **167 → 167 全部对齐**，方法签名 **1140/1143 命中（99.7%）** |
 | 逐文件静态核对 | 多数文件在写完后用脚本比对过「反编译里所有 CJK 字面量 ⊆ 重写文件」「dp/sp 数值集合一致」「括号配平」「无 BOM/LF」 |
