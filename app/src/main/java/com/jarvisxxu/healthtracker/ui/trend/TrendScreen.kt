@@ -47,7 +47,6 @@ import com.jarvisxxu.healthtracker.domain.StatsCalculator
 import com.jarvisxxu.healthtracker.domain.TrendAnalyzer
 import com.jarvisxxu.healthtracker.domain.TrendDirection
 import com.jarvisxxu.healthtracker.domain.TrendNote
-import com.jarvisxxu.healthtracker.domain.VitalsValidator
 import com.jarvisxxu.healthtracker.ui.chart.ChartFullscreenActivity
 import com.jarvisxxu.healthtracker.ui.chart.ChartSeries
 import com.jarvisxxu.healthtracker.ui.chart.SmallMultiplesChart
@@ -57,6 +56,9 @@ import com.jarvisxxu.healthtracker.ui.theme.SeverityDanger
 import com.jarvisxxu.healthtracker.ui.theme.SeverityNormal
 
 @OptIn(ExperimentalLayoutApi::class)
+/** 趋势图高度（dp）。原实现借用 VitalsValidator.SYSTOLIC_MAX 当高度，语义上不成立。 */
+private const val CHART_HEIGHT_DP = 260
+
 @Composable
 fun TrendScreen(
     repository: HealthRepository,
@@ -197,7 +199,7 @@ fun TrendScreen(
                         referenceLines = emptyList(),
                         sharedAxis = true,
                         axisUnit = "",
-                        height = VitalsValidator.SYSTOLIC_MAX,
+                        height = CHART_HEIGHT_DP,
                         emptyText = emptyText,
                     )
                 } else {
@@ -206,7 +208,7 @@ fun TrendScreen(
                         referenceLines = chartBundle.referenceLines,
                         sharedAxis = chartBundle.sharedAxis,
                         axisUnit = chartBundle.axisUnit,
-                        height = VitalsValidator.SYSTOLIC_MAX,
+                        height = CHART_HEIGHT_DP,
                         showValues = true,
                         fillBetweenSeries = metric == ChartMetric.BLOOD_PRESSURE,
                     )

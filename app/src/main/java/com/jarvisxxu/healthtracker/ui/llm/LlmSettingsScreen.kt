@@ -45,7 +45,7 @@ fun LlmSettingsScreen(
     onSaved: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val llmConfig = remember { store.load() }
+    var llmConfig by remember { mutableStateOf(store.load()) }
     var baseUrl by remember { mutableStateOf(llmConfig.baseUrl) }
     var apiKey by remember { mutableStateOf(llmConfig.apiKey) }
     var model by remember { mutableStateOf(llmConfig.model) }
@@ -169,6 +169,7 @@ fun LlmSettingsScreen(
                                     message = "请填写模型名称"
                                 } else {
                                     store.save(config)
+                                    llmConfig = store.load()
                                     messageIsError = false
                                     message = "已保存"
                                     onSaved()
@@ -179,6 +180,7 @@ fun LlmSettingsScreen(
                         remember(store, onSaved) {
                             {
                                 store.clear()
+                                llmConfig = store.load()
                                 baseUrl = ""
                                 apiKey = ""
                                 model = ""

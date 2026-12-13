@@ -47,11 +47,13 @@ import com.jarvisxxu.healthtracker.domain.RecordBatchImporter
 import com.jarvisxxu.healthtracker.domain.RecordDeduplicator
 import com.jarvisxxu.healthtracker.domain.ReportBuilder
 import com.jarvisxxu.healthtracker.domain.TimeUtils
+import com.jarvisxxu.healthtracker.domain.llm.HttpTransport
 import com.jarvisxxu.healthtracker.domain.llm.LlmClient
 import com.jarvisxxu.healthtracker.domain.llm.LlmOutcome
 import com.jarvisxxu.healthtracker.domain.llm.LlmResponseParser
 import com.jarvisxxu.healthtracker.domain.llm.ParseResult
 import com.jarvisxxu.healthtracker.domain.llm.ParsedRecord
+import com.jarvisxxu.healthtracker.domain.llm.UrlConnectionTransport
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -63,6 +65,8 @@ fun LlmImportScreen(
     store: LlmConfigStore,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    // 传输层可注入：默认走真实 HTTP，测试可以传一个假的 transport 覆盖成功/失败路径
+    transport: HttpTransport = UrlConnectionTransport(),
 ) {
     val scope = rememberCoroutineScope()
     val config = remember { store.load() }
@@ -76,6 +80,7 @@ fun LlmImportScreen(
     var job by remember { mutableStateOf<Job?>(null) }
     var parsed by remember { mutableStateOf<List<ParsedRecord>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
 
     fun cancelParse() {
@@ -83,7 +88,9 @@ fun LlmImportScreen(
         job = null
         loading = false
         stage = ""
-        error = "已取消本次解析"
+        // 取消是正常操作，不该用错误样式渲染
+        error = null
+        notice = "已取消本次解析"
     }
 
     fun doParse() {
@@ -94,6 +101,7 @@ fun LlmImportScreen(
         }
         loading = true
         error = null
+        notice = null
         result = null
         parsed = null
         stage = "准备请求…"
@@ -110,7 +118,7 @@ fun LlmImportScreen(
                     }
                 try {
                     stage = "等待模型响应…"
-                    when (val outcome = LlmClient(config).extract(rawText)) {
+                    when (val outcome = LlmClient(config, transport).extract(rawText)) {
                         is LlmOutcome.Error -> {
                             loading = false
                             stage = ""
@@ -310,6 +318,14 @@ fun LlmImportScreen(
                 Text(
                     text = error!!,
                     color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (notice != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = notice!!,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

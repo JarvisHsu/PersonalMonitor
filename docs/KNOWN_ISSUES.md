@@ -108,65 +108,45 @@
     影响：应用一直在前台跨过 0 点后，列表仍按前一天的起点过滤。
     建议：加定时器或每次保存后刷新。
 
-18. **「大模型配置」页的「当前生效配置」不会实时刷新**
-    现状：`val llmConfig = remember { store.load() }`，保存/清除后该区块仍显示旧值。
-    影响：保存成功提示「已保存」，但下方仍显示「未填写 / 未配置」。
-    建议：保存/清除后把 `llmConfig` 提升为 `mutableStateOf` 并重新 `load()`。
-
-19. **导出页的日期区间不可注入、跨天不刷新**
+18. **导出页的日期区间不可注入、跨天不刷新**
     现状：`startDate/endDate` 在 `remember` 里取一次 `LocalDate.now()`。
     影响：应用跨过午夜后区间还是旧的；测试也无法覆盖非空初始态。
     建议：抽出 `clock`/`LocalDate.now()` 注入点，或在 `ON_RESUME` 时刷新。
 
-20. **导出页 CSV 的「空区间」分支是死代码**
+19. **导出页 CSV 的「空区间」分支是死代码**
     现状：按钮 `enabled = !busy && !report.isEmpty`，空区间时根本点不到 `onClick` 里的空区间提示。
     影响：交互文案（陈述句「该区间无记录」）与可达性不一致。
     建议：要么允许点击并在 `onClick` 里提示，要么删掉这段分支。
 
-21. **备份「覆盖导入」不是原子操作**
+20. **备份「覆盖导入」不是原子操作**
     现状：逐条 `deleteRecord` 后再 `addRecords`，没包在 Room 事务里（`BackupScreen.kt`）。
     影响：中途失败会留下「删了一半」的数据。
     建议：用 `database.withTransaction { }` 包住删除 + 插入。
 
-22. **「我的」页没有独立的只读/编辑态**
+21. **「我的」页没有独立的只读/编辑态**
     现状：姓名、身高输入框常驻可编辑，只有「保存档案」，没有「修改」按钮与取消。
     影响：与「点修改才进入编辑」的预期交互不一致；误触会改动档案输入框内容（未保存前不影响数据）。
     决策点：属交互设计，需产品确认。
 
-23. **「我的」页的提示文案不会在再次编辑时清除**
+22. **「我的」页的提示文案不会在再次编辑时清除**
     现状：`message` 只在下次保存时覆盖，输入变化不清空。
     影响：用户改了输入，旧的成功/失败提示仍挂在那里。
 
-24. **身高输入允许连续小数点；格式错误被归为「请填写身高」**
+23. **身高输入允许连续小数点；格式错误被归为「请填写身高」**
     现状：过滤只保留数字与小数点，不限制个数；`toDoubleOrNull()` 失败统一提示「请填写身高」。
     影响：用户输入 `175..5` 时不知道是格式问题。
 
 ### 大模型导入与趋势页
 
-25. **`LlmImportScreen` 没有任何注入点，成功路径无法单测**
-    现状：`doParse` 内部硬编码 `LlmClient(config)`，用默认 `UrlConnectionTransport`；页面不接收 transport/client 工厂。
-    影响：解析成功、失败、取消三条主路径都没法测，只能测「未配置」「空文本」两个不触网分支。
-    建议：给页面加一个 `transport: HttpTransport = UrlConnectionTransport()` 参数（`LlmClient` 本来就有这个参数）。
-
-26. **「取消解析」被当成错误展示**
-    现状：`cancelParse()` 把「已取消本次解析」写进 `error`，用红色 error 样式渲染。
-    影响：取消是正常操作，却看起来像失败。
-    建议：独立的中性状态，或用不同样式。
-
-27. **进页面不预检模型配置**
+24. **进页面不预检模型配置**
     现状：未配置的用户也能看到完整可操作的导入界面；必须先粘贴文本、点解析、再走一次 IO 才看到「请先在设置中完成大模型配置」，且提示没有跳转到配置页的入口。
 
-28. **趋势页把血压上限当图表高度**
-    现状：`VitalsLineChart(height = VitalsValidator.SYSTOLIC_MAX)`（260 是 mmHg 上限）。
-    影响：以后调整血压校验范围会莫名改变图表高度。
-    建议：换成独立的布局常量（如 `CHART_HEIGHT_DP`）。
-
-29. **同屏两个「全部」chip**
+25. **同屏两个「全部」chip**
     现状：`ChartMetric.ALL` 与 `TimeRange.ALL` 的 label 都是「全部」。
     影响：用户与无障碍都难区分，测试只能按出现次数断言。
     建议：改为「全部指标」「全部时间」。
 
-30. **趋势页的时间范围是首次组合时的快照**
+26. **趋势页的时间范围是首次组合时的快照**
     现状：`remember(range) { range.startMillis() }` 把 `System.currentTimeMillis()` 固化。
     影响：页面停留跨零点后「近 7 天」不会滚动。
 
@@ -182,3 +162,7 @@
 | `ChartMath.computeRange` 对常量负值返回反向区间（`min > max`） | 留白改取 `abs(maxValue) * 0.1` | `ChartMathTest.computeRange 负常量不会得到反向区间` |
 | LLM 解析不支持「今天/昨天/前天/纯时刻」，只有日期时补「当前时分」而不是 08:00（与提示词规则 3/9/10 矛盾） | `parseDateTime` 增加相对日期、时段词、纯时刻支持；只有日期时固定 08:00；`date` + `time` 分字段正确拼装 | `LlmResponseParserTest` / `LlmDateTimeParsingTest` |
 | 「沿用上次体重」取到**最旧**一条体重（`allRecords` 是 `measured_at DESC`，却用 `lastOrNull`） | 改成 `firstOrNull` | `RecordScreenTest.沿用上次体重取最近一条而不是最旧一条` |
+| `LlmSettingsScreen` 的「当前生效配置」是 `remember { store.load() }` 快照，保存/清除后不刷新 | 改成 `mutableStateOf`，保存与清除后重新 `load()` | `LlmSettingsRefreshTest`（3 例） |
+| `LlmImportScreen` 内部硬编码 `LlmClient(config)`，成功/失败路径无法单测 | 页面新增 `transport: HttpTransport = UrlConnectionTransport()` 参数 | `LlmImportScreenTransportTest`（3 例，含解析成功、传输层报错） |
+| 「取消解析」被写进 `error`，用红色错误样式渲染 | 新增独立的 `notice` 状态，用中性色渲染 | `LlmImportScreenTransportTest`（取消路径依赖挂起请求，已记录为手工验证项） |
+| 趋势页把 `VitalsValidator.SYSTOLIC_MAX`（血压上限 260）当图表高度 dp 用 | 抽出 `CHART_HEIGHT_DP = 260` 常量，去掉对校验范围的隐式依赖 | 渲染结果不变，由 `TrendScreenTest` 覆盖 |
