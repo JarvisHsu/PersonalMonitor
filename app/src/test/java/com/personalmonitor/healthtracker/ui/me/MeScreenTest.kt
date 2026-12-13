@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.personalmonitor.healthtracker.data.BackupStampStore
 import com.personalmonitor.healthtracker.data.HealthDatabase
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.ProfileEntity
@@ -20,6 +21,7 @@ import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -136,7 +138,68 @@ class MeScreenTest {
         compose.onNodeWithText("未配置 · 配置后可快速导入历史数据").assertDoesNotExist()
     }
 
-    private fun render(llmConfigured: Boolean = false) {
+    @Test
+    fun `记录不足 10 条时不显示备份提醒`() {
+        seedRecords(9)
+        render()
+
+        waitForText("9 条")
+
+        compose.onNodeWithText("去备份").assertDoesNotExist()
+        compose.onNodeWithText("已有 9 条记录，尚未备份过").assertDoesNotExist()
+    }
+
+    @Test
+    fun `满 10 条且从未备份时提示尚未备份过`() {
+        seedRecords(10)
+        render()
+
+        waitForText("10 条")
+
+        compose.onNodeWithText("已有 10 条记录，尚未备份过").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("去备份").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `满 10 条且上次备份超过 30 天时提示已超过 30 天`() {
+        markLastBackupAt(NOW - 31 * DAY_MILLIS)
+        seedRecords(10)
+        render()
+
+        waitForText("10 条")
+
+        compose.onNodeWithText("距上次备份已超过 30 天").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("已有 10 条记录，尚未备份过").assertDoesNotExist()
+    }
+
+    @Test
+    fun `满 10 条但最近备份过时不显示备份提醒`() {
+        markLastBackupAt(NOW - DAY_MILLIS)
+        seedRecords(10)
+        render()
+
+        waitForText("10 条")
+
+        compose.onNodeWithText("去备份").assertDoesNotExist()
+        compose.onNodeWithText("距上次备份已超过 30 天").assertDoesNotExist()
+    }
+
+    @Test
+    fun `点去备份触发进入备份页的回调`() {
+        seedRecords(10)
+        var opened = false
+        render(onOpenBackup = { opened = true })
+
+        waitForText("10 条")
+        compose.onNodeWithText("去备份").performScrollTo().performClick()
+
+        assertTrue("点击「去备份」应触发 onOpenBackup", opened)
+    }
+
+    private fun render(
+        llmConfigured: Boolean = false,
+        onOpenBackup: () -> Unit = {},
+    ) {
         compose.setContent {
             PersonalMonitorTheme {
                 MeScreen(
@@ -144,11 +207,22 @@ class MeScreenTest {
                     profile = profile,
                     llmConfigured = llmConfigured,
                     onOpenExport = {},
-                    onOpenBackup = {},
+                    onOpenBackup = onOpenBackup,
                     onOpenLlmSettings = {},
+                    now = { NOW },
                 )
             }
         }
+    }
+
+    private fun seedRecords(count: Int) {
+        runBlocking {
+            repository.addRecords(List(count) { index -> record(weightKg = 70.0 + index) })
+        }
+    }
+
+    private fun markLastBackupAt(at: Long) {
+        BackupStampStore(ApplicationProvider.getApplicationContext<Context>()).markBackedUp(at)
     }
 
     private fun waitForText(text: String) {
@@ -169,8 +243,12 @@ class MeScreenTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
+        const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
         /** 2026-06-15 10:30（本地时区） */
         val FIXED_TIME: Long = TimeUtils.toEpochMillis(LocalDateTime.of(2026, 6, 15, 10, 30))
+
+        /** 测试里固定的「现在」 */
+        val NOW: Long = FIXED_TIME
     }
 }

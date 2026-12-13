@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.personalmonitor.healthtracker.data.BackupStampStore
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.ProfileEntity
 import com.personalmonitor.healthtracker.domain.BackupCodec
@@ -55,6 +56,7 @@ fun BackupScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val backupStampStore = remember(context) { BackupStampStore(context) }
     val records by repository.allRecords.collectAsState(emptyList())
     var status by remember { mutableStateOf<String?>(null) }
     var statusIsError by remember { mutableStateOf(false) }
@@ -89,6 +91,8 @@ fun BackupScreen(
                     busy = false
                     val failure = result.exceptionOrNull()
                     if (failure == null) {
+                        // 只有真的写成功才记时间戳，导入与失败都不记
+                        backupStampStore.markBackedUp()
                         report("已导出 ${result.getOrThrow()} 条记录", false)
                     } else {
                         report("导出失败：${failure.message ?: "未知错误"}", true)

@@ -27,9 +27,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.personalmonitor.healthtracker.data.BackupStampStore
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.ProfileEntity
 import com.personalmonitor.healthtracker.domain.HealthRules
@@ -44,9 +46,14 @@ fun MeScreen(
     onOpenBackup: () -> Unit,
     onOpenLlmSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    now: () -> Long = System::currentTimeMillis,
 ) {
     val scope = rememberCoroutineScope()
     val records by remember(repository) { repository.allRecords }.collectAsState(emptyList())
+    val context = LocalContext.current
+    // 从备份页返回时本页会重新进入组合，这里重新读时间戳，提醒随之消失
+    val lastBackupAt = remember(context) { BackupStampStore(context).load() }
+    val backupReminder = backupReminderText(records.size, lastBackupAt, now())
     var name by remember(profile.name) { mutableStateOf(profile.name) }
     var height by remember(profile.heightCm) {
         mutableStateOf(HealthRules.formatOneDecimal(profile.heightCm))
@@ -177,6 +184,33 @@ fun MeScreen(
                         "暂无体重数据"
                     },
                 )
+                if (backupReminder != null) {
+                    HorizontalDivider(
+                        Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = backupReminder,
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            text = "去备份",
+                            modifier =
+                                Modifier
+                                    .clickable(onClick = onOpenBackup)
+                                    .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -306,3 +340,23 @@ private fun InfoLine(
         )
     }
 }
+
+/**
+ * 备份提醒文案；条件不满足时返回 null，页面上不占位、不留空卡片。
+ *
+ * 记录满 [MIN_RECORDS_FOR_BACKUP_REMINDER] 条才提醒：数据太少时备份成本大于丢数据风险。
+ */
+private fun backupReminderText(
+    recordCount: Int,
+    lastBackupAt: Long,
+    now: Long,
+): String? =
+    when {
+        recordCount < MIN_RECORDS_FOR_BACKUP_REMINDER -> null
+        lastBackupAt == 0L -> "已有 $recordCount 条记录，尚未备份过"
+        now - lastBackupAt > BACKUP_REMINDER_INTERVAL_MILLIS -> "距上次备份已超过 30 天"
+        else -> null
+    }
+
+private const val MIN_RECORDS_FOR_BACKUP_REMINDER = 10
+private const val BACKUP_REMINDER_INTERVAL_MILLIS = 30L * 24 * 60 * 60 * 1000
