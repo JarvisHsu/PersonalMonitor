@@ -44,6 +44,27 @@ compileSdk 36 / targetSdk 35 / minSdk 26 / JVM target 17。
 
 首次构建会下载 Gradle 发行版与依赖。
 
+## 开发工作流
+
+```bash
+./gradlew ktlintCheck            # 静态检查（Android 代码风格）
+./gradlew ktlintFormat           # 自动修复格式
+./gradlew testDebugUnitTest      # JVM 单元测试 + Robolectric UI 冒烟（不需要模拟器）
+./gradlew assembleDebug          # 构建调试包
+./gradlew check                  # 上面这些的合集（CI 跑这个）
+```
+
+测试分三层：
+
+| 层 | 位置 | 说明 |
+|---|---|---|
+| 纯逻辑单测 | `app/src/test/.../domain/` | 分级规则、统计、聚合、图表数学、校验、备份、CSV、LLM 解析，全部跑在 JVM 上 |
+| UI 冒烟 | `app/src/test/.../ui/` | Robolectric + Compose 测试规则，用内存 Room 真实渲染界面并断言文案 |
+| 仪器测试 | `app/src/androidTest/` | 需要真机/模拟器，留给后续补充 |
+
+CI（[.github/workflows/android.yml](.github/workflows/android.yml)）在每次 push / PR 上跑
+`ktlintCheck → testDebugUnitTest → assembleDebug`，打 `v*` tag 时额外产出 release APK。
+
 ## 目录
 
 ```
