@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- 数据库升级安全网（#26）：打开 Room 前自动生成带时间戳的升级前快照（保留最近 3 份），
+  快照失败则拒绝升级并提示清理存储；迁移后逐条逐值校验，不一致自动回滚快照；
+  CI 与单元测试双重禁止 destructive fallback。详见 [DATA-SAFETY](docs/DATA-SAFETY.md)。
+
+### Changed
+
+- 测试 502 → 521 例（58 → 63 个测试套件）。
+
 ## [1.8.3] - 2026-12-14
 
 ### Added

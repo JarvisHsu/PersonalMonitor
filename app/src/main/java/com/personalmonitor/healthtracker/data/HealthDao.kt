@@ -65,4 +65,8 @@ interface VitalsRecordDao {
 
     @Query("SELECT COUNT(*) FROM vitals_record")
     suspend fun count(): Int
+
+    /** 升级后完整性校验用：按主键升序拿全部行，避免被 UI 的排序语义影响。 */
+    @Query("SELECT * FROM vitals_record ORDER BY id ASC")
+    suspend fun getAll(): List<VitalsRecordEntity>
 }
