@@ -210,7 +210,7 @@ fun ExportScreen(
             horizontalAlignment = Alignment.Start,
         ) {
             Text(
-                text = "选择一段日期，生成一张包含趋势图与逐日明细的图片，保存到手机相册，可直接发给别人或给医生看。",
+                text = "生成一张可分享的报告图片",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -376,7 +376,7 @@ fun ExportScreen(
             }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "图片包含：头部信息、所选指标的趋势图（按天聚合）、逐日逐项明细表（时间 / 高压 / 低压 / 脉搏 / 体重 / BMI）。未填写的项显示为「—」。",
+                text = "图片含指标趋势与逐日明细；未填写的项显示为「—」。",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
