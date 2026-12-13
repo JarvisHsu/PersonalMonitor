@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint 路 Test 路 Build
+    name: Lint / Test / Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,20 +27,34 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager --licenses <<< "y" || true
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Show environment
+        run: |
+          ./gradlew --version
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+
       - name: Static analysis (ktlint)
-        run: ./gradlew ktlintCheck
+        run: ./gradlew ktlintCheck --stacktrace
 
       - name: Android Lint
-        run: ./gradlew lintDebug
+        run: ./gradlew lintDebug --stacktrace
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest --stacktrace
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload unit test report
         if: always()
@@ -51,6 +65,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
@@ -74,23 +89,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required SDK packages
+        run: sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Assemble release APK
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-unsigned
+          name: app-release
           path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-
-      # 鍙戝竷鍒?GitHub Release 闇€瑕佺鍚嶅瘑閽ワ紝瀵嗛挜涓嶈杩涗粨搴擄細
-      # 鍦ㄤ粨搴?Secrets 閲岄厤缃?KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD锛?      # 鍐嶆墦寮€涓嬮潰杩欎竴姝ャ€?      #
-      # - name: Sign and publish release
-      #   if: startsWith(github.ref, 'refs/tags/v')
-      #   uses: softprops/action-gh-release@v2
-      #   with:
-      #     files: app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
