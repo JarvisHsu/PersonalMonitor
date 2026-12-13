@@ -141,6 +141,34 @@ class MeScreenTest {
     }
 
     @Test
+    fun `显示反馈问题与功能建议两个入口`() {
+        render()
+
+        compose.onNodeWithText("反馈问题").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("功能建议").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `点反馈问题触发打开 bug 模板的回调`() {
+        val opened = mutableListOf<IssueKind>()
+        render(onOpenIssue = { opened.add(it) })
+
+        compose.onNodeWithText("反馈问题").performScrollTo().performClick()
+
+        assertEquals(listOf(IssueKind.BUG), opened)
+    }
+
+    @Test
+    fun `点功能建议触发打开 feature 模板的回调`() {
+        val opened = mutableListOf<IssueKind>()
+        render(onOpenIssue = { opened.add(it) })
+
+        compose.onNodeWithText("功能建议").performScrollTo().performClick()
+
+        assertEquals(listOf(IssueKind.FEATURE), opened)
+    }
+
+    @Test
     fun `记录不足 10 条时不显示备份提醒`() {
         seedRecords(9)
         render()
@@ -228,6 +256,7 @@ class MeScreenTest {
     private fun render(
         llmConfigured: Boolean = false,
         onOpenBackup: () -> Unit = {},
+        onOpenIssue: (IssueKind) -> Unit = {},
     ) {
         compose.setContent {
             PersonalMonitorTheme {
@@ -238,6 +267,7 @@ class MeScreenTest {
                     onOpenExport = {},
                     onOpenBackup = onOpenBackup,
                     onOpenLlmSettings = {},
+                    onOpenIssue = onOpenIssue,
                     now = { NOW },
                 )
             }
