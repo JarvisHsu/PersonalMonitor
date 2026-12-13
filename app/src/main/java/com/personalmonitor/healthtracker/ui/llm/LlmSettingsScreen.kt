@@ -83,7 +83,7 @@ fun LlmSettingsScreen(
                     .padding(start = 16.dp),
         ) {
             Text(
-                text = "配置一个 OpenAI 兼容的大模型接口，用于两件事：① 把一段文字解析成多条历史记录；② 用一句话快速填写当天数据。模型不参与任何健康解读。",
+                text = "用兼容 OpenAI 的接口把文字转成记录；不参与健康解读",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )

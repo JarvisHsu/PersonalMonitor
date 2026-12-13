@@ -71,7 +71,7 @@ class BackupScreenTest {
         compose.onNodeWithText("暂无记录可导出").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("选择备份文件").performScrollTo().assertIsDisplayed()
         compose
-            .onNodeWithText("当前共 0 条记录，将导出为 JSON 文件。")
+            .onNodeWithText("当前共 0 条记录", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -90,7 +90,7 @@ class BackupScreenTest {
 
         compose.waitUntil(TIMEOUT_MILLIS) {
             compose
-                .onAllNodesWithText("当前共 1 条记录，将导出为 JSON 文件。")
+                .onAllNodesWithText("当前共 1 条记录", substring = true)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }

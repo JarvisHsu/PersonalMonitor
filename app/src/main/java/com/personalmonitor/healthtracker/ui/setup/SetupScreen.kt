@@ -62,7 +62,7 @@ fun SetupScreen(
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                text = "填写你的名字和身高，身高用于把体重换算成 BMI。只需填写一次。",
+                text = "身高用于计算 BMI",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )

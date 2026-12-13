@@ -136,7 +136,7 @@ fun RecordScreen(
             Spacer(modifier = Modifier.height(8.dp))
             GreetingText(text = profile.name + "，今天感觉怎么样？")
             Text(
-                "只有想填的项才需要填，留空即可。补录历史改一下测量时间。",
+                "想填哪项填哪项，其余留空",
                 modifier = Modifier.padding(top = 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
@@ -233,7 +233,7 @@ fun RecordScreen(
                     }
                 } else {
                     TextButton(onClick = onOpenLlmSettings) {
-                        Text("配置大模型后可一句话填写、批量导入历史 ›")
+                        Text("用大模型一键填写 ›")
                     }
                 }
             }
@@ -260,7 +260,7 @@ fun RecordScreen(
             }
             if (todayRecords.isEmpty()) {
                 Text(
-                    "今天还没有记录，填写上方任意一项并保存即可。",
+                    "还没有记录",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(vertical = 12.dp),

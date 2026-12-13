@@ -119,7 +119,7 @@ class RecordScreenTest {
         setRecordScreen()
 
         compose
-            .onNodeWithText("今天还没有记录，填写上方任意一项并保存即可。")
+            .onNodeWithText("还没有记录", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -134,7 +134,7 @@ class RecordScreenTest {
             compose.onAllNodesWithText("09:07 · 血压 mmHg").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("09:07 · 血压 mmHg").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("今天还没有记录，填写上方任意一项并保存即可。").assertDoesNotExist()
+        compose.onNodeWithText("还没有记录", substring = true).assertDoesNotExist()
         compose.onNodeWithText("1 条", substring = true).performScrollTo().assertIsDisplayed()
     }
 
@@ -183,7 +183,7 @@ class RecordScreenTest {
         setRecordScreen(llmConfigured = false)
 
         compose
-            .onNodeWithText("配置大模型后可一句话填写、批量导入历史 ›")
+            .onNodeWithText("用大模型一键填写", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithText("一句话填写").assertDoesNotExist()
@@ -196,7 +196,7 @@ class RecordScreenTest {
 
         compose.onNodeWithText("一句话填写").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("导入历史").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("配置大模型后可一句话填写、批量导入历史 ›").assertDoesNotExist()
+        compose.onNodeWithText("用大模型一键填写", substring = true).assertDoesNotExist()
     }
 
     @Test

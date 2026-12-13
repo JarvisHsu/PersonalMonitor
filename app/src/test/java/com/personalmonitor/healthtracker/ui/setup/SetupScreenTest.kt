@@ -47,7 +47,7 @@ class SetupScreenTest {
 
         compose.onNodeWithText("先认识一下").assertIsDisplayed()
         compose
-            .onNodeWithText("填写你的名字和身高，身高用于把体重换算成 BMI。只需填写一次。")
+            .onNodeWithText("身高用于计算 BMI", substring = true)
             .assertIsDisplayed()
         compose.onNodeWithText("名字").assertIsDisplayed()
         compose.onNodeWithText("身高").assertIsDisplayed()

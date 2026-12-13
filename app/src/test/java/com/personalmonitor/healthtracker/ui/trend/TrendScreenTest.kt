@@ -121,7 +121,7 @@ class TrendScreenTest {
         compose.onNodeWithText("趋势").assertIsDisplayed()
         compose.onNodeWithText("0 天 / 0 次").performScrollTo().assertIsDisplayed()
         compose
-            .onNodeWithText("还没有记录，先去「记录」页填一条")
+            .onNodeWithText("去「记录」页填一条", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithText("区间统计").performScrollTo().assertIsDisplayed()

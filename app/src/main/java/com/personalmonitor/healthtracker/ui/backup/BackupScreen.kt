@@ -217,7 +217,7 @@ fun BackupScreen(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "当前共 ${records.size} 条记录，将导出为 JSON 文件。",
+                        text = "当前共 ${records.size} 条记录",
                         modifier = Modifier.padding(top = 2.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
@@ -248,7 +248,7 @@ fun BackupScreen(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "选择之前导出的 JSON 文件。默认按「测量时间 + 四项指标」去重合并，重复导入不会翻倍。",
+                        text = "默认按「测量时间 + 四项指标」去重合并，重复导入不会翻倍",
                         modifier = Modifier.padding(top = 2.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,

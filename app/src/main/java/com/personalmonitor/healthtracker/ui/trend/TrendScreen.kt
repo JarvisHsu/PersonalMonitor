@@ -102,7 +102,7 @@ fun TrendScreen(
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(
-                    text = "单条记录的解读请点开记录查看",
+                    text = "点开记录看单条解读",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -188,7 +188,7 @@ fun TrendScreen(
                 } else if (chartBundle.totalPoints < 2) {
                     val emptyText =
                         if (allRecords.isEmpty()) {
-                            "还没有记录，先去「记录」页填一条"
+                            "去「记录」页填一条"
                         } else if (chartBundle.totalPoints == 0) {
                             "所选范围内没有" + metric.label + "数据"
                         } else {

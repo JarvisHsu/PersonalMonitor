@@ -237,7 +237,7 @@ fun MeScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 EntryRow(
                     "数据备份与恢复",
-                    "导出 JSON 备份文件，换手机或误删时可恢复",
+                    "换手机、误删时用它恢复",
                     onOpenBackup,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
