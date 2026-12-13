@@ -5,6 +5,9 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
+# gradlew 需要可执行位
+gradlew text eol=lf
+
 # 二进制
 *.jar binary
 *.png binary
