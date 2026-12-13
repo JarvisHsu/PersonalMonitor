@@ -327,7 +327,7 @@ fun ExportScreen(
                         if (busy) {
                             "正在生成…"
                         } else {
-                            if (report.isEmpty) "该区间无记录" else "生成并保存到相册"
+                            if (report.isEmpty) "该区间无记录" else "生成图片"
                         },
                 )
             }

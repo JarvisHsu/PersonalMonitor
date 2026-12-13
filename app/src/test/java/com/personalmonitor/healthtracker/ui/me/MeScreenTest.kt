@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -16,6 +17,7 @@ import com.personalmonitor.healthtracker.data.HealthDatabase
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.ProfileEntity
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
+import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
 import kotlinx.coroutines.runBlocking
@@ -194,6 +196,33 @@ class MeScreenTest {
         compose.onNodeWithText("去备份").performScrollTo().performClick()
 
         assertTrue("点击「去备份」应触发 onOpenBackup", opened)
+    }
+
+    @Test
+    fun `免责声明默认收起点击关于数据展开再点收起`() {
+        render()
+
+        // 默认收起：免责正文不占位，数据安全提示仍默认可见。
+        compose.onNodeWithText(HealthRules.DISCLAIMER).assertDoesNotExist()
+        compose
+            .onNodeWithText("所有记录仅保存在本机", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithContentDescription("展开免责声明").assertExists()
+
+        compose.onNodeWithText("关于数据").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(HealthRules.DISCLAIMER).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("收起免责声明").assertExists()
+
+        compose.onNodeWithText("关于数据").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(HealthRules.DISCLAIMER).assertDoesNotExist()
+        compose.onNodeWithContentDescription("展开免责声明").assertExists()
+        compose
+            .onNodeWithText("所有记录仅保存在本机", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     private fun render(

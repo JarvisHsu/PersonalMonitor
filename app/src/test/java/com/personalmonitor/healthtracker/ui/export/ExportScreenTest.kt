@@ -30,7 +30,7 @@ import java.time.LocalDateTime
  * 导出页里不依赖系统能力的部分：标题、日期区间文案、按钮状态与空区间提示。
  *
  * 默认区间取 `LocalDate.now()`，页面没有注入时钟的入口；所以固定时间的记录只能先通过
- * 「全部」纳入区间，才能断言非空状态下的「生成并保存到相册」。真正的 MediaStore 写文件、
+ * 「全部」纳入区间，才能断言非空状态下的「生成图片」。真正的 MediaStore 写文件、
  * 系统分享与 CSV 文件选择都不在这里触发。
  */
 @RunWith(RobolectricTestRunner::class)
@@ -94,7 +94,7 @@ class ExportScreenTest {
     }
 
     @Test
-    fun `全部把固定时间记录纳入区间后显示生成并保存到相册`() {
+    fun `全部把固定时间记录纳入区间后显示生成图片`() {
         runBlocking { repository.addRecord(record()) }
         render()
 
@@ -105,7 +105,7 @@ class ExportScreenTest {
         compose.onNodeWithText("开始 2026-06-15").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("结束 ", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("该区间共 1 条记录，覆盖 1 天").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("生成并保存到相册").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("生成图片", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     /**
@@ -118,12 +118,12 @@ class ExportScreenTest {
         repeat(5) {
             compose.onAllNodesWithText("全部")[0].performScrollTo().performClick()
             compose.waitForIdle()
-            if (compose.onAllNodesWithText("生成并保存到相册").fetchSemanticsNodes().isNotEmpty()) {
+            if (compose.onAllNodesWithText("生成图片", substring = true).fetchSemanticsNodes().isNotEmpty()) {
                 return
             }
         }
         compose.waitUntil(TIMEOUT_MILLIS) {
-            compose.onAllNodesWithText("生成并保存到相册").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("生成图片", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 

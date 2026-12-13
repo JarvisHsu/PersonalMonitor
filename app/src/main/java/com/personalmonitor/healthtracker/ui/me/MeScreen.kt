@@ -11,10 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +64,8 @@ fun MeScreen(
         mutableStateOf(HealthRules.formatOneDecimal(profile.heightCm))
     }
     var message by remember { mutableStateOf<String?>(null) }
+    // 免责声明默认收起；rememberSaveable 保证旋转/重组后折叠状态不丢。
+    var disclaimerExpanded by rememberSaveable { mutableStateOf(false) }
     val weight = records.firstOrNull { it.weightKg != null }?.weightKg
     val bmi = weight?.let { HealthRules.bmi(it, profile.heightCm) }
     Column(
@@ -262,17 +269,38 @@ fun MeScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "关于数据",
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = HealthRules.DISCLAIMER,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { disclaimerExpanded = !disclaimerExpanded },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "关于数据",
+                        modifier = Modifier.weight(1f),
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Icon(
+                        imageVector =
+                            if (disclaimerExpanded) {
+                                Icons.Filled.KeyboardArrowUp
+                            } else {
+                                Icons.Filled.KeyboardArrowDown
+                            },
+                        contentDescription = if (disclaimerExpanded) "收起免责声明" else "展开免责声明",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (disclaimerExpanded) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = HealthRules.DISCLAIMER,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "所有记录仅保存在本机，应用不申请网络权限，数据不会上传到任何服务器。卸载应用会同时清除全部数据。",

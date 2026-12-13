@@ -161,8 +161,8 @@ Invoke-TapText -Text '导出' -Required | Out-Null
 Start-Sleep -Seconds 2
 Save-Shot -Name '06-export'
 
-Write-Host '→ 生成并保存到相册' -ForegroundColor Cyan
-Invoke-TapText -Text '生成并保存到相册' | Out-Null
+Write-Host '→ 生成图片' -ForegroundColor Cyan
+Invoke-TapText -Text '生成图片' | Out-Null
 Start-Sleep -Seconds 3
 $results['saf_image'] = Confirm-SafSave
 Start-Sleep -Seconds 3
