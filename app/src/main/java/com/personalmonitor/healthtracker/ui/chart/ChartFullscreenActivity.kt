@@ -196,7 +196,7 @@ private fun FullscreenChart(
                 modifier = Modifier.fillMaxWidth().weight(1.0f),
                 emptyText =
                     if (allRecords.isEmpty()) {
-                        "还没有记录，先去「记录」页填一条"
+                        "去「记录」页填一条"
                     } else {
                         "所选范围内" + metric.label + "数据不足 2 条"
                     },
