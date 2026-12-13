@@ -188,4 +188,71 @@ class DailyAggregatorTest {
         val evening = record(local(3, 10, 20), systolic = 145, diastolic = 95)
         assertEquals(evening, DailyAggregator.aggregate(listOf(morning, evening)).single())
     }
+
+    // ---- 按指标保留（回归：只有体重的记录曾被代表值规则丢掉）----
+
+    @Test
+    fun `同日血压与体重分开记录时聚合结果同时保留两项`() {
+        val bloodPressure = record(local(3, 10, 8), systolic = 126, diastolic = 84, pulse = 72)
+        val weightOnly = record(local(3, 10, 20), weightKg = 70.2)
+
+        val merged = DailyAggregator.aggregate(listOf(bloodPressure, weightOnly)).single()
+
+        assertEquals(126, merged.systolic)
+        assertEquals(84, merged.diastolic)
+        assertEquals(72, merged.pulse)
+        assertEquals(70.2, merged.weightKg!!, 1.0E-9)
+    }
+
+    @Test
+    fun `同一天多条体重记录取最晚测量的一条`() {
+        val morningWeight = record(local(3, 10, 7), weightKg = 70.0)
+        val bloodPressure = record(local(3, 10, 8), systolic = 120, diastolic = 80)
+        val eveningWeight = record(local(3, 10, 21), weightKg = 70.6)
+
+        val merged = DailyAggregator.aggregate(listOf(morningWeight, bloodPressure, eveningWeight)).single()
+
+        assertEquals(70.6, merged.weightKg!!, 1.0E-9)
+    }
+
+    @Test
+    fun `同一天多条脉搏记录取最晚测量的一条`() {
+        val morning = record(local(3, 10, 8), systolic = 120, diastolic = 80, pulse = 70)
+        val evening = record(local(3, 10, 20), weightKg = 70.5, pulse = 75)
+
+        val merged = DailyAggregator.aggregate(listOf(morning, evening)).single()
+
+        assertEquals(75, merged.pulse)
+        assertEquals(70.5, merged.weightKg!!, 1.0E-9)
+    }
+
+    @Test
+    fun `只有脉搏的记录不会被聚合丢弃`() {
+        val pulseOnly = record(local(3, 10, 8), pulse = 68)
+        val bloodPressure = record(local(3, 11, 8), systolic = 120, diastolic = 80)
+
+        val merged = DailyAggregator.aggregate(listOf(pulseOnly, bloodPressure))
+
+        assertEquals(2, merged.size)
+        assertEquals(68, merged.first().pulse)
+    }
+
+    @Test
+    fun `按周聚合也会保留只有体重的记录`() {
+        // 2026-03-09 是周一，3-15 是周日；3-16 进入下一周
+        val week1BloodPressure = record(local(3, 10, 8), systolic = 126, diastolic = 84)
+        val week1Weight = record(local(3, 10, 20), weightKg = 70.2)
+        val week2Weight = record(local(3, 17, 8), weightKg = 70.0)
+
+        val merged =
+            DailyAggregator.aggregate(
+                listOf(week1BloodPressure, week1Weight, week2Weight),
+                DailyAggregator.Grouping.WEEK,
+            )
+
+        assertEquals(2, merged.size)
+        assertEquals(126, merged[0].systolic)
+        assertEquals(70.2, merged[0].weightKg!!, 1.0E-9)
+        assertEquals(70.0, merged[1].weightKg!!, 1.0E-9)
+    }
 }
