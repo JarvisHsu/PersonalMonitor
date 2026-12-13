@@ -36,7 +36,10 @@ $dirs = @(
 )
 $moving = @($dirs | Where-Object { Test-Path $_ })
 Write-Host "`n[1/4] 移动目录 $($moving.Count) 个：" -ForegroundColor Green
-$moving | ForEach-Object { "   $_  →  $_ -replace oldPath/包名" }
+$moving | ForEach-Object {
+    $targetPreview = $_ -replace [regex]::Escape($oldPath), $newPath -replace [regex]::Escape($OldPackage), $NewPackage
+    "   $_  →  $targetPreview"
+}
 
 # 2) 需要改文本的文件
 $textFiles = @(git ls-files | Where-Object {
