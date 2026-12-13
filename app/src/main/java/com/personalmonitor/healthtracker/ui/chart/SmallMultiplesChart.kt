@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,12 +64,11 @@ fun SmallMultiplesChart(
         val sortedTimes = times.distinct().sorted()
         Column(modifier = modifier.fillMaxWidth()) {
             visibleSeries.forEach { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                // 窄屏 + 大字号下，固定宽度的左右两列会把中间的图表压得只剩很窄一条，
+                // 右侧「min~max」还会被 72dp 定宽裁掉；改成标题行 + 整宽图表。
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     Row(
-                        modifier = Modifier.width(58.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(modifier = Modifier.size(7.dp).background(item.color, CircleShape))
@@ -79,8 +78,20 @@ fun SmallMultiplesChart(
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,
                         )
+                        Spacer(modifier = Modifier.weight(1f))
+                        val values = item.points.map { point -> point.value }
+                        Text(
+                            text =
+                                HealthRules.formatOneDecimal(values.min()) +
+                                    "~" + HealthRules.formatOneDecimal(values.max()),
+                            modifier = Modifier.padding(start = 6.dp),
+                            color = labelColor,
+                            style = MaterialTheme.typography.labelSmall,
+                            softWrap = false,
+                            maxLines = 1,
+                        )
                     }
-                    Canvas(modifier = Modifier.weight(1.0f).height(rowHeight.dp)) {
+                    Canvas(modifier = Modifier.fillMaxWidth().height(rowHeight.dp)) {
                         val left = 4.dp.toPx()
                         val right = 4.dp.toPx()
                         val top = 18.dp.toPx()
@@ -188,17 +199,6 @@ fun SmallMultiplesChart(
                             }
                         }
                     }
-                    val values = item.points.map { point -> point.value }
-                    Text(
-                        text =
-                            HealthRules.formatOneDecimal(values.min()) +
-                                "~" + HealthRules.formatOneDecimal(values.max()),
-                        modifier = Modifier.width(72.dp).padding(start = 6.dp),
-                        color = labelColor,
-                        style = MaterialTheme.typography.labelSmall,
-                        softWrap = false,
-                        maxLines = 1,
-                    )
                 }
             }
             val tickIndices =
@@ -218,7 +218,8 @@ fun SmallMultiplesChart(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 58.dp, end = 72.dp)
+                        // 与上方整宽图表的左右 4dp 内边距对齐，日期刻度不再左右缩进
+                        .padding(horizontal = 4.dp)
                         .height(16.dp),
             ) {
                 val width = size.width

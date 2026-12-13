@@ -312,12 +312,15 @@ private fun StatsRow(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        Row(
+        // 窄屏 + 大字号下三列统计会横向溢出（最右列的数值与单位被拆行甚至裁掉），
+        // 改用 FlowRow：放不下时整列换行，数字与单位保持完整。
+        FlowRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             StatItem("平均", HealthRules.formatOneDecimal(stats.average), series.unit)
             StatItem("最高", HealthRules.formatOneDecimal(stats.max), series.unit)

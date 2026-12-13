@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -221,28 +222,28 @@ fun ExportScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
+                    // 320dp + 1.5× 字号下两个日期按钮并排会把「开始 2026-12-07」
+                    // 拆成三行、按钮挤成正圆；改为整宽纵向排列，日期保持单行。
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(
                             onClick = { pickingStart = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("开始 $startDate")
+                            Text("开始 $startDate", maxLines = 1, softWrap = false)
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
                             onClick = { pickingStart = false },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("结束 $endDate")
+                            Text("结束 $endDate", maxLines = 1, softWrap = false)
                         }
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(
+                    // 快捷区间按钮同样放不下时整体换行，避免「全部」被挤成竖排两个字。
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Top,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         TextButton(
                             onClick = {
@@ -250,7 +251,7 @@ fun ExportScreen(
                                 startDate = LocalDate.now().minusDays(6)
                             },
                         ) {
-                            Text("近 7 天")
+                            Text("近 7 天", softWrap = false, maxLines = 1)
                         }
                         TextButton(
                             onClick = {
@@ -258,7 +259,7 @@ fun ExportScreen(
                                 startDate = LocalDate.now().minusDays(29)
                             },
                         ) {
-                            Text("近 30 天")
+                            Text("近 30 天", softWrap = false, maxLines = 1)
                         }
                         TextButton(
                             onClick = {
@@ -269,7 +270,7 @@ fun ExportScreen(
                                 }
                             },
                         ) {
-                            Text("全部")
+                            Text("全部", softWrap = false, maxLines = 1)
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -291,9 +292,11 @@ fun ExportScreen(
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Row(
+            // 窄屏 + 大字号下四个 chip 平铺会把「脉搏」裁掉、「体重」挤出屏幕，改为放不下时整颗换行。
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = "趋势图：",
