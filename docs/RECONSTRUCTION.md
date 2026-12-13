@@ -43,7 +43,7 @@ jadx 对两个文件反编译失败（`RecordScreenKt.RecordScreen`、部分超�
 | 编译告警 | 6 条，全部是 `Icons.Filled.ArrowBack` / `LocalClipboardManager` 的 deprecation——原 APK 字节码里就是这么写的，属于保真而非缺陷 |
 | Room schema | KSP 导出 `app/schemas/com.jarvisxxu.healthtracker.data.HealthDatabase/2.json`；建表 SQL 与原 APK 内 `_Impl` 常量逐字一致 |
 | 合并后 Manifest | `androidx.startup.InitializationProvider`（3 个 initializer）、`androidx.room.MultiInstanceInvalidationService`、`androidx.profileinstaller.ProfileInstallReceiver` 均与原包一致 |
-| 类/方法对拍 | 过滤编译器合成物（`$$ExternalSyntheticLambda`、`ComposableSingletons`、`WhenMappings`、`$lambda$`）后，应用自身类 167 → 156，方法签名 **1110 → 1106 命中（99.6%）** |
+| 类/方法对拍 | 过滤编译器合成物（`$$ExternalSyntheticLambda`、`ComposableSingletons`、`WhenMappings`、`$lambda$`）后，应用自身类 **167 → 167 全部对齐**，方法签名 **1140/1143 命中（99.7%）** |
 | 逐文件静态核对 | 多数文件在写完后用脚本比对过「反编译里所有 CJK 字面量 ⊆ 重写文件」「dp/sp 数值集合一致」「括号配平」「无 BOM/LF」 |
 
 对拍中剩余的差异属于三类，均已确认无害：
@@ -67,11 +67,37 @@ jadx 对两个文件反编译失败（`RecordScreenKt.RecordScreen`、部分超�
 
 ## 与原 APK 的已知行为差异
 
-- `AppRoot` 的导航骨架按字节码重写，结构一致；如有细微差异以实际运行为准（尚未做运行期验证）。
+- `AppRoot` 的导航骨架按字节码重写，结构一致；已在 API 36 模拟器上实跑确认
+  首次设置 / 记录 / 趋势 / 我的四条主路径可用（见文末「运行期验证状态」）。
 - 大模型相关文案与请求体按字节码还原（`Authorization: Bearer …`、`Accept: application/json`、
   `{baseUrl}/chat/completions`），默认模型名 `deepseek-chat` 只是示例值，不影响未配置时的行为。
 
 ## 运行期验证状态
 
-**未做**。本仓库只验证到「能编译出 APK」。真机/模拟器冒烟建议路径：
-记录 → 趋势 → 导出图片/CSV → 备份与恢复（合并/覆盖）→ 大模型导入（需要自备 API Key）。
+**已做**（2026-12-13）。环境：Android Emulator 37.3.10 + AVD `pm_api36`
+（API 36 / 1080×2400 / x86_64），加速用 Google **AEHD 2.2** 内核驱动
+（`emulator -accel-check` → `AEHD (version 2.2) is installed and usable`）。
+
+自动化脚本 `scripts/smoke-emulator.ps1` 跑通的主路径：
+
+```
+冷装 debug 包 → 首次设置（填 Tester / 175）→ 记录页填 120/80 并保存
+→ 趋势页 → 我的页
+```
+
+结果：
+
+| 页面 | 实际看到 |
+|---|---|
+| 首次设置 | 标题「先认识一下」、姓名/身高输入框、「开始使用」按钮、暖色背景与品牌红，均与设计一致 |
+| 记录 | 问候语带上档案名 `Tester，今天感觉怎么样？`；保存后出现「已保存 19:35 · 高压 120 · 低压 80」；「今天的记录 1 条」下正确显示 `120 高压 80 低压` |
+| 趋势 | 指标 chip、采样 chip、时间范围 chip 正常；图例「140/90 异常上限 · 120/80 正常上限」；折线图刻度 75~150 与两个数据点、区间统计 | 
+| 我的 | 渲染正常（见截图） |
+
+截图在 `docs/screenshots/`（`01-setup` / `02-record` / `03-trend` / `04-me`），README 已引用。
+
+**未覆盖**的路径：导出图片/CSV（需要相册与 SAF 交互）、备份与恢复（SAF 选文件）、
+大模型导入（需要真实 API Key）。这三条由单元测试 + 代码审阅覆盖，未做端到端点击。
+
+顺带记录一个只在真跑时才会暴露的事实：`RecordRow` 的指标呈现顺序是「数值 → 单位 → 指标名」
+（屏幕上是 `120 高压 80 低压`），这与直觉相反但与被反编译的调用顺序一致，属原样保留。
