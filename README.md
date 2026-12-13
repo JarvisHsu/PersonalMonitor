@@ -52,6 +52,10 @@ compileSdk 36 / targetSdk 35 / minSdk 26 / JVM target 17。
 ./gradlew testDebugUnitTest      # JVM 单元测试 + Robolectric UI 冒烟（不需要模拟器）
 ./gradlew assembleDebug          # 构建调试包
 ./gradlew check                  # 上面这些的合集（CI 跑这个）
+
+# 或者一条命令做完上面三步：
+scripts/verify.ps1               # Windows
+scripts/verify.sh                # macOS / Linux
 ```
 
 测试分三层：
