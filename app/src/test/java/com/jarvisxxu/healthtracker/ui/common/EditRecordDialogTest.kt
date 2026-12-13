@@ -8,7 +8,6 @@ import androidx.compose.ui.test.performTextReplacement
 import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 import com.jarvisxxu.healthtracker.domain.TimeUtils
 import com.jarvisxxu.healthtracker.ui.theme.PersonalMonitorTheme
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -16,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
 
 /**
  * 「修改记录」弹窗：预填、校验、保存回传。
@@ -25,7 +25,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class EditRecordDialogTest {
-
     @get:Rule
     val compose = createComposeRule()
 

@@ -92,9 +92,10 @@ fun RecordScreen(
         }
     }.collectAsState(emptyList())
     val allRecords by repository.allRecords.collectAsState(emptyList())
+    // allRecords 按 measured_at DESC 返回，「最近一次体重」要取第一条
     val lastWeight =
         remember(allRecords) {
-            allRecords.lastOrNull { it.weightKg != null }?.weightKg
+            allRecords.firstOrNull { it.weightKg != null }?.weightKg
         }
 
     var form by remember { mutableStateOf(VitalsFormState()) }

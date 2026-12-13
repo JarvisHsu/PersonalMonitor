@@ -9,13 +9,13 @@ import androidx.compose.ui.test.performClick
 import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 import com.jarvisxxu.healthtracker.domain.TimeUtils
 import com.jarvisxxu.healthtracker.ui.theme.PersonalMonitorTheme
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
 
 /**
  * 记录详情弹窗：指标网格 + 本地分级解读 + 四个操作按钮。
@@ -25,7 +25,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class RecordDetailDialogTest {
-
     @get:Rule
     val compose = createComposeRule()
 
