@@ -50,29 +50,34 @@ fun AppRoot(repository: HealthRepository) {
     }
 
     when (val state = profileState) {
-        ProfileState.Loading -> Box(
-            Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "加载中…",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        ProfileState.Loading ->
+            Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "加载中…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
-        ProfileState.Absent -> SetupScreen(
-            onSave = { name, heightCm ->
-                scope.launch { repository.saveProfile(name, heightCm) }
-            },
-        )
+        ProfileState.Absent ->
+            SetupScreen(
+                onSave = { name, heightCm ->
+                    scope.launch { repository.saveProfile(name, heightCm) }
+                },
+            )
 
         is ProfileState.Present -> MainTabs(repository, state.entity)
     }
 }
 
 @Composable
-private fun MainTabs(repository: HealthRepository, profile: ProfileEntity) {
+private fun MainTabs(
+    repository: HealthRepository,
+    profile: ProfileEntity,
+) {
     val context = LocalContext.current
     val llmConfigStore = remember { LlmConfigStore(context) }
 
@@ -83,90 +88,99 @@ private fun MainTabs(repository: HealthRepository, profile: ProfileEntity) {
     BackHandler(enabled = subPage != SubPage.NONE) { subPage = SubPage.NONE }
 
     when (subPage) {
-        SubPage.HISTORY -> HistoryScreen(
-            repository,
-            profile,
-            onBack = { subPage = SubPage.NONE },
-        )
+        SubPage.HISTORY ->
+            HistoryScreen(
+                repository,
+                profile,
+                onBack = { subPage = SubPage.NONE },
+            )
 
-        SubPage.EXPORT -> ExportScreen(
-            repository,
-            profile,
-            onBack = { subPage = SubPage.NONE },
-        )
+        SubPage.EXPORT ->
+            ExportScreen(
+                repository,
+                profile,
+                onBack = { subPage = SubPage.NONE },
+            )
 
-        SubPage.BACKUP -> BackupScreen(
-            repository,
-            profile,
-            onBack = { subPage = SubPage.NONE },
-        )
+        SubPage.BACKUP ->
+            BackupScreen(
+                repository,
+                profile,
+                onBack = { subPage = SubPage.NONE },
+            )
 
-        SubPage.LLM_SETTINGS -> LlmSettingsScreen(
-            llmConfigStore,
-            onBack = { subPage = SubPage.NONE },
-            onSaved = { llmConfigured = llmConfigStore.load().isComplete },
-        )
+        SubPage.LLM_SETTINGS ->
+            LlmSettingsScreen(
+                llmConfigStore,
+                onBack = { subPage = SubPage.NONE },
+                onSaved = { llmConfigured = llmConfigStore.load().isComplete },
+            )
 
-        SubPage.LLM_IMPORT -> LlmImportScreen(
-            repository,
-            llmConfigStore,
-            onBack = { subPage = SubPage.NONE },
-        )
+        SubPage.LLM_IMPORT ->
+            LlmImportScreen(
+                repository,
+                llmConfigStore,
+                onBack = { subPage = SubPage.NONE },
+            )
 
-        SubPage.NONE -> Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
-                ) {
-                    Tab.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = tab == item,
-                            onClick = { tab = item },
-                            icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = {
-                                Text(
-                                    text = item.label,
-                                    fontSize = with(LocalDensity.current) { 11.dp.toSp() },
-                                    softWrap = false,
-                                    maxLines = 1,
-                                )
-                            },
-                        )
+        SubPage.NONE ->
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                bottomBar = {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                    ) {
+                        Tab.entries.forEach { item ->
+                            NavigationBarItem(
+                                selected = tab == item,
+                                onClick = { tab = item },
+                                icon = { Icon(item.icon, contentDescription = item.label) },
+                                label = {
+                                    Text(
+                                        text = item.label,
+                                        fontSize = with(LocalDensity.current) { 11.dp.toSp() },
+                                        softWrap = false,
+                                        maxLines = 1,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                },
+            ) { padding ->
+                Box(Modifier.fillMaxSize()) {
+                    when (tab) {
+                        Tab.RECORD ->
+                            RecordScreen(
+                                repository,
+                                profile,
+                                llmConfigStore,
+                                llmConfigured,
+                                onOpenHistory = { subPage = SubPage.HISTORY },
+                                onOpenImport = { subPage = SubPage.LLM_IMPORT },
+                                onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
+                                modifier = Modifier.padding(padding),
+                            )
+
+                        Tab.TREND ->
+                            TrendScreen(
+                                repository,
+                                modifier = Modifier.padding(padding),
+                            )
+
+                        Tab.ME ->
+                            MeScreen(
+                                repository,
+                                profile,
+                                llmConfigured,
+                                onOpenExport = { subPage = SubPage.EXPORT },
+                                onOpenBackup = { subPage = SubPage.BACKUP },
+                                onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
+                                modifier = Modifier.padding(padding),
+                            )
                     }
                 }
-            },
-        ) { padding ->
-            Box(Modifier.fillMaxSize()) {
-                when (tab) {
-                    Tab.RECORD -> RecordScreen(
-                        repository,
-                        profile,
-                        llmConfigStore,
-                        llmConfigured,
-                        onOpenHistory = { subPage = SubPage.HISTORY },
-                        onOpenImport = { subPage = SubPage.LLM_IMPORT },
-                        onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
-                        modifier = Modifier.padding(padding),
-                    )
-
-                    Tab.TREND -> TrendScreen(
-                        repository,
-                        modifier = Modifier.padding(padding),
-                    )
-
-                    Tab.ME -> MeScreen(
-                        repository,
-                        profile,
-                        llmConfigured,
-                        onOpenExport = { subPage = SubPage.EXPORT },
-                        onOpenBackup = { subPage = SubPage.BACKUP },
-                        onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
-                        modifier = Modifier.padding(padding),
-                    )
-                }
             }
-        }
     }
 }

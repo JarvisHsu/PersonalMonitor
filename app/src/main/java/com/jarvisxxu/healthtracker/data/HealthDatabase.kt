@@ -22,20 +22,21 @@ abstract class HealthDatabase : RoomDatabase() {
         @Volatile
         private var instance: HealthDatabase? = null
 
-        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE vitals_record ADD COLUMN period_tag TEXT")
+        val MIGRATION_1_2: Migration =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE vitals_record ADD COLUMN period_tag TEXT")
+                }
             }
-        }
 
         fun get(context: Context): HealthDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    HealthDatabase::class.java,
-                    DB_NAME,
-                )
-                    .addMigrations(MIGRATION_1_2)
+                instance ?: Room
+                    .databaseBuilder(
+                        context.applicationContext,
+                        HealthDatabase::class.java,
+                        DB_NAME,
+                    ).addMigrations(MIGRATION_1_2)
                     .build()
                     .also { instance = it }
             }

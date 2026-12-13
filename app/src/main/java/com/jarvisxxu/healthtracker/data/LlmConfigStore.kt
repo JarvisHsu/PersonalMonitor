@@ -6,17 +6,21 @@ import com.jarvisxxu.healthtracker.domain.llm.LlmConfig
 /**
  * 大模型配置落在独立的 SharedPreferences（`llm_config`）里，不进 Room，也不进备份文件。
  */
-class LlmConfigStore(context: Context) {
+class LlmConfigStore(
+    context: Context,
+) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun load(): LlmConfig = LlmConfig(
-        baseUrl = prefs.getString(KEY_BASE_URL, "").orEmpty(),
-        apiKey = prefs.getString(KEY_API_KEY, "").orEmpty(),
-        model = prefs.getString(KEY_MODEL, "").orEmpty(),
-    )
+    fun load(): LlmConfig =
+        LlmConfig(
+            baseUrl = prefs.getString(KEY_BASE_URL, "").orEmpty(),
+            apiKey = prefs.getString(KEY_API_KEY, "").orEmpty(),
+            model = prefs.getString(KEY_MODEL, "").orEmpty(),
+        )
 
     fun save(config: LlmConfig) {
-        prefs.edit()
+        prefs
+            .edit()
             .putString(KEY_BASE_URL, config.baseUrl.trim())
             .putString(KEY_API_KEY, config.apiKey.trim())
             .putString(KEY_MODEL, config.model.trim())

@@ -18,12 +18,16 @@ import com.jarvisxxu.healthtracker.domain.VitalInsight
 import com.jarvisxxu.healthtracker.ui.theme.severityColor
 
 @Composable
-fun InsightBlock(insight: VitalInsight, modifier: Modifier = Modifier) {
+fun InsightBlock(
+    insight: VitalInsight,
+    modifier: Modifier = Modifier,
+) {
     val color = severityColor(insight.severity)
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -41,9 +45,10 @@ fun InsightBlock(insight: VitalInsight, modifier: Modifier = Modifier) {
             Spacer(Modifier.weight(1f))
             Text(
                 text = insight.gradeLabel,
-                modifier = Modifier
-                    .background(color.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier =
+                    Modifier
+                        .background(color.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
                 color = color,
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.labelMedium,

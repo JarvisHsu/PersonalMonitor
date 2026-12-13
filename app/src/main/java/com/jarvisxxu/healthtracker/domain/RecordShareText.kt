@@ -3,7 +3,6 @@ package com.jarvisxxu.healthtracker.domain
 import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 
 object RecordShareText {
-
     fun single(record: VitalsRecordEntity): String {
         val sb = StringBuilder()
         sb.append(TimeUtils.formatMonthDay(record.measuredAt))
@@ -18,7 +17,10 @@ object RecordShareText {
         return sb.toString() + "\n" + metricsOf(record)
     }
 
-    fun day(records: List<VitalsRecordEntity>, dateTitle: String): String {
+    fun day(
+        records: List<VitalsRecordEntity>,
+        dateTitle: String,
+    ): String {
         if (records.isEmpty()) return ""
         if (records.size == 1) return single(records.first())
         val sorted = records.sortedBy { it.measuredAt }

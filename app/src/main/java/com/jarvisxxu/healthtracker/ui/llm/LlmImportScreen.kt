@@ -99,69 +99,74 @@ fun LlmImportScreen(
         stage = "准备请求…"
         elapsedSeconds = 0
         val startedAt = System.currentTimeMillis()
-        job = scope.launch {
-            val ticker = launch {
-                while (isActive) {
-                    elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
-                    delay(300)
-                }
-            }
-            try {
-                stage = "等待模型响应…"
-                when (val outcome = LlmClient(config).extract(rawText)) {
-                    is LlmOutcome.Error -> {
-                        loading = false
-                        stage = ""
-                        error = outcome.message
+        job =
+            scope.launch {
+                val ticker =
+                    launch {
+                        while (isActive) {
+                            elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+                            delay(300)
+                        }
                     }
+                try {
+                    stage = "等待模型响应…"
+                    when (val outcome = LlmClient(config).extract(rawText)) {
+                        is LlmOutcome.Error -> {
+                            loading = false
+                            stage = ""
+                            error = outcome.message
+                        }
 
-                    is LlmOutcome.Content -> {
-                        stage = "解析返回内容…"
-                        when (val parseResult = LlmResponseParser.parse(outcome.text)) {
-                            is ParseResult.Failure -> {
-                                loading = false
-                                stage = ""
-                                error = parseResult.message
-                            }
-
-                            is ParseResult.Success -> {
-                                elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
-                                loading = false
-                                stage = ""
-                                val existingKeys = allRecords
-                                    .map { RecordDeduplicator.identityKey(it) }
-                                    .toSet()
-                                val seen = mutableSetOf<String>()
-                                val records = parseResult.records.map { record ->
-                                    val key = RecordDeduplicator.keyOf(
-                                        record.measuredAt,
-                                        record.systolic,
-                                        record.diastolic,
-                                        record.pulse,
-                                        record.weightKg,
-                                    )
-                                    record.copy(duplicate = existingKeys.contains(key) && seen.add(key))
+                        is LlmOutcome.Content -> {
+                            stage = "解析返回内容…"
+                            when (val parseResult = LlmResponseParser.parse(outcome.text)) {
+                                is ParseResult.Failure -> {
+                                    loading = false
+                                    stage = ""
+                                    error = parseResult.message
                                 }
-                                parsed = records
-                                val duplicateCount = records.count { it.duplicate }
-                                val swappedCount = records.count { it.swappedBloodPressure }
-                                result = "解析完成，用时约 " + elapsedSeconds + " 秒，共 " + records.size + " 条" + (
-                                    if (swappedCount > 0) {
-                                        "（其中 " + swappedCount + " 条已自动纠正血压顺序）"
-                                    } else if (duplicateCount > 0) {
-                                        "，" + duplicateCount + " 条与已有记录重复将跳过"
-                                    } else {
-                                        ""
-                                    }
+
+                                is ParseResult.Success -> {
+                                    elapsedSeconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+                                    loading = false
+                                    stage = ""
+                                    val existingKeys =
+                                        allRecords
+                                            .map { RecordDeduplicator.identityKey(it) }
+                                            .toSet()
+                                    val seen = mutableSetOf<String>()
+                                    val records =
+                                        parseResult.records.map { record ->
+                                            val key =
+                                                RecordDeduplicator.keyOf(
+                                                    record.measuredAt,
+                                                    record.systolic,
+                                                    record.diastolic,
+                                                    record.pulse,
+                                                    record.weightKg,
+                                                )
+                                            record.copy(duplicate = existingKeys.contains(key) && seen.add(key))
+                                        }
+                                    parsed = records
+                                    val duplicateCount = records.count { it.duplicate }
+                                    val swappedCount = records.count { it.swappedBloodPressure }
+                                    result = "解析完成，用时约 " + elapsedSeconds + " 秒，共 " + records.size + " 条" + (
+                                        if (swappedCount > 0) {
+                                            "（其中 " + swappedCount + " 条已自动纠正血压顺序）"
+                                        } else if (duplicateCount > 0) {
+                                            "，" + duplicateCount + " 条与已有记录重复将跳过"
+                                        } else {
+                                            ""
+                                        }
                                     )
+                                }
                             }
                         }
                     }
+                } finally {
+                    ticker.cancel()
                 }
-            } finally {
-                ticker.cancel()
             }
-        }
     }
 
     fun doImport() {
@@ -192,14 +197,16 @@ fun LlmImportScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -213,10 +220,11 @@ fun LlmImportScreen(
             )
         }
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
         ) {
             Text(
                 text = "把历史数据按任意格式粘贴进来，例如“10月1日 138/88 脉搏72 体重70.5，10月2日 142/90”。模型会解析成记录，你确认后才写入。",
@@ -268,9 +276,10 @@ fun LlmImportScreen(
                 Spacer(Modifier.height(12.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
                     Row(
@@ -323,9 +332,10 @@ fun LlmImportScreen(
                 Spacer(Modifier.height(6.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
                     Column {
@@ -354,9 +364,10 @@ private fun ParsedRow(
     onRemove: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -367,11 +378,12 @@ private fun ParsedRow(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = (record.systolic?.toString() ?: ReportBuilder.PLACEHOLDER) + "/" +
-                        (record.diastolic?.toString() ?: ReportBuilder.PLACEHOLDER) + " mmHg · " +
-                        (record.pulse?.toString() ?: ReportBuilder.PLACEHOLDER) + " 次/分 · " +
-                        (record.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: ReportBuilder.PLACEHOLDER) +
-                        " kg",
+                    text =
+                        (record.systolic?.toString() ?: ReportBuilder.PLACEHOLDER) + "/" +
+                            (record.diastolic?.toString() ?: ReportBuilder.PLACEHOLDER) + " mmHg · " +
+                            (record.pulse?.toString() ?: ReportBuilder.PLACEHOLDER) + " 次/分 · " +
+                            (record.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: ReportBuilder.PLACEHOLDER) +
+                            " kg",
                     modifier = Modifier.padding(top = 2.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
@@ -379,13 +391,13 @@ private fun ParsedRow(
                 if (record.duplicate) {
                     Text(
                         text = "与已有记录重复，导入时会自动跳过",
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f),
-                                shape = RoundedCornerShape(4.dp),
-                            )
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        modifier =
+                            Modifier
+                                .padding(top = 4.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f),
+                                    shape = RoundedCornerShape(4.dp),
+                                ).padding(horizontal = 6.dp, vertical = 2.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -393,13 +405,13 @@ private fun ParsedRow(
                 if (record.swappedBloodPressure) {
                     Text(
                         text = "已纠正血压顺序（原文应为低压在前）",
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                                shape = RoundedCornerShape(4.dp),
-                            )
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        modifier =
+                            Modifier
+                                .padding(top = 4.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                    shape = RoundedCornerShape(4.dp),
+                                ).padding(horizontal = 6.dp, vertical = 2.dp),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -407,13 +419,13 @@ private fun ParsedRow(
                 if (!record.isValid) {
                     Text(
                         text = record.invalidReason ?: "无法导入",
-                        modifier = Modifier
-                            .padding(top = 4.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.error.copy(alpha = 0.08f),
-                                shape = RoundedCornerShape(4.dp),
-                            )
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        modifier =
+                            Modifier
+                                .padding(top = 4.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.08f),
+                                    shape = RoundedCornerShape(4.dp),
+                                ).padding(horizontal = 6.dp, vertical = 2.dp),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.labelSmall,
                     )

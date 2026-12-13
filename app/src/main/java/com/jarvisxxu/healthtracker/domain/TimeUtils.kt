@@ -20,8 +20,7 @@ object TimeUtils {
     fun toLocalDateTime(epochMillis: Long): LocalDateTime =
         Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDateTime()
 
-    fun toEpochMillis(dateTime: LocalDateTime): Long =
-        dateTime.atZone(zone).toInstant().toEpochMilli()
+    fun toEpochMillis(dateTime: LocalDateTime): Long = dateTime.atZone(zone).toInstant().toEpochMilli()
 
     fun formatFull(epochMillis: Long): String = fullFormatter.format(toLocalDateTime(epochMillis))
 
@@ -33,22 +32,39 @@ object TimeUtils {
 
     fun startOfDay(date: LocalDate): Long = date.atStartOfDay(zone).toInstant().toEpochMilli()
 
-    fun daysAgoStart(days: Long, now: Long = System.currentTimeMillis()): Long {
-        val date = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().minusDays(days - 1)
+    fun daysAgoStart(
+        days: Long,
+        now: Long = System.currentTimeMillis(),
+    ): Long {
+        val date =
+            Instant
+                .ofEpochMilli(now)
+                .atZone(zone)
+                .toLocalDate()
+                .minusDays(days - 1)
         return startOfDay(date)
     }
 
     fun now(): Long = System.currentTimeMillis()
 
-    fun combineDaysAgo(daysAgo: Int, hour: Int, minute: Int, now: Long = System.currentTimeMillis()): Long {
-        val dateTime = LocalDateTime.of(
-            toLocalDateTime(now).toLocalDate().minusDays(daysAgo.toLong()),
-            LocalTime.of(hour, minute),
-        )
+    fun combineDaysAgo(
+        daysAgo: Int,
+        hour: Int,
+        minute: Int,
+        now: Long = System.currentTimeMillis(),
+    ): Long {
+        val dateTime =
+            LocalDateTime.of(
+                toLocalDateTime(now).toLocalDate().minusDays(daysAgo.toLong()),
+                LocalTime.of(hour, minute),
+            )
         return toEpochMillis(dateTime)
     }
 
-    fun daysAgoOf(epochMillis: Long, now: Long = System.currentTimeMillis()): Int {
+    fun daysAgoOf(
+        epochMillis: Long,
+        now: Long = System.currentTimeMillis(),
+    ): Int {
         val today = toLocalDateTime(now).toLocalDate()
         return ChronoUnit.DAYS.between(toLocalDateTime(epochMillis).toLocalDate(), today).toInt()
     }

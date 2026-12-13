@@ -9,7 +9,6 @@ data class VitalsFormState(
     val editingId: Long = 0L,
     val period: String? = null,
 ) {
-
     val isEditing: Boolean
         get() = editingId != 0L
 }

@@ -75,9 +75,10 @@ fun VitalsForm(
             )
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             NumberField(
@@ -120,11 +121,15 @@ fun VitalsForm(
 }
 
 @Composable
-private fun TimeRow(measuredAt: Long, onPickTime: () -> Unit) {
+private fun TimeRow(
+    measuredAt: Long,
+    onPickTime: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -154,12 +159,16 @@ private fun TimeRow(measuredAt: Long, onPickTime: () -> Unit) {
 }
 
 @Composable
-private fun PeriodRow(selected: String?, onSelect: (String?) -> Unit) {
+private fun PeriodRow(
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(bottom = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (period in MeasurementPeriod.entries) {

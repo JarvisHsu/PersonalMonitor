@@ -74,11 +74,12 @@ fun RecordScreen(
     var todayStart by remember { mutableStateOf(TimeUtils.daysAgoStart(1)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                todayStart = TimeUtils.daysAgoStart(1)
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    todayStart = TimeUtils.daysAgoStart(1)
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -91,9 +92,10 @@ fun RecordScreen(
         }
     }.collectAsState(emptyList())
     val allRecords by repository.allRecords.collectAsState(emptyList())
-    val lastWeight = remember(allRecords) {
-        allRecords.lastOrNull { it.weightKg != null }?.weightKg
-    }
+    val lastWeight =
+        remember(allRecords) {
+            allRecords.lastOrNull { it.weightKg != null }?.weightKg
+        }
 
     var form by remember { mutableStateOf(VitalsFormState()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -121,10 +123,11 @@ fun RecordScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -158,7 +161,7 @@ fun RecordScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
-                        onClick = save@ {
+                        onClick = save@{
                             val systolic = parseOptionalInt(form.systolic)
                             val diastolic = parseOptionalInt(form.diastolic)
                             val pulse = parseOptionalInt(form.pulse)
@@ -179,12 +182,13 @@ fun RecordScreen(
                                 VitalsValidator.Result.Ok -> {
                                     error = null
                                     val savedAt = form.measuredAt
-                                    val summary = listOfNotNull(
-                                        systolic?.let { "高压 $it" },
-                                        diastolic?.let { "低压 $it" },
-                                        pulse?.let { "脉搏 $it" },
-                                        weight?.let { "体重 ${HealthRules.formatOneDecimal(it)}" },
-                                    ).joinToString(" · ")
+                                    val summary =
+                                        listOfNotNull(
+                                            systolic?.let { "高压 $it" },
+                                            diastolic?.let { "低压 $it" },
+                                            pulse?.let { "脉搏 $it" },
+                                            weight?.let { "体重 ${HealthRules.formatOneDecimal(it)}" },
+                                        ).joinToString(" · ")
                                     scope.launch {
                                         repository.addRecord(
                                             VitalsRecordEntity(
@@ -203,9 +207,10 @@ fun RecordScreen(
                                 }
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 50.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 50.dp),
                     ) {
                         Text("保存记录")
                     }
@@ -295,8 +300,7 @@ fun RecordScreen(
                             runCatching { repository.addRecord(record.copy(id = 0L)) }
                                 .onSuccess {
                                     Log.d("UndoRestore", "恢复成功 newId=" + it + " old=" + record.id)
-                                }
-                                .onFailure {
+                                }.onFailure {
                                     Log.e("UndoRestore", "恢复失败", it)
                                 }
                         }
@@ -350,13 +354,14 @@ fun RecordScreen(
                 onDismiss = { showQuickFill = false },
                 onParsed = { parsed ->
                     val current = form
-                    form = current.copy(
-                        systolic = parsed.systolic?.toString() ?: current.systolic,
-                        diastolic = parsed.diastolic?.toString() ?: current.diastolic,
-                        pulse = parsed.pulse?.toString() ?: current.pulse,
-                        weight = parsed.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: current.weight,
-                        measuredAt = parsed.measuredAt ?: current.measuredAt,
-                    )
+                    form =
+                        current.copy(
+                            systolic = parsed.systolic?.toString() ?: current.systolic,
+                            diastolic = parsed.diastolic?.toString() ?: current.diastolic,
+                            pulse = parsed.pulse?.toString() ?: current.pulse,
+                            weight = parsed.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: current.weight,
+                            measuredAt = parsed.measuredAt ?: current.measuredAt,
+                        )
                     showQuickFill = false
                     error = null
                 },

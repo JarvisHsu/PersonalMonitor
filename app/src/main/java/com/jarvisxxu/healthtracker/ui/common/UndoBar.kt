@@ -21,10 +21,11 @@ fun UndoBar(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .then(if (onUndo != null) Modifier.clickable { onUndo() } else Modifier),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .then(if (onUndo != null) Modifier.clickable { onUndo() } else Modifier),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.inverseSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     ) {

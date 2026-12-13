@@ -5,7 +5,6 @@ import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 import java.time.LocalDate
 
 object ReportBuilder {
-
     const val PLACEHOLDER = "—"
 
     private val weekNames = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
@@ -24,11 +23,12 @@ object ReportBuilder {
 
         fun toRow(record: VitalsRecordEntity): ReportRow {
             val weightKg = record.weightKg
-            val bmi = if (weightKg != null && profile.heightCm > 0.0) {
-                HealthRules.bmi(weightKg, profile.heightCm)
-            } else {
-                null
-            }
+            val bmi =
+                if (weightKg != null && profile.heightCm > 0.0) {
+                    HealthRules.bmi(weightKg, profile.heightCm)
+                } else {
+                    null
+                }
             return ReportRow(
                 measuredAt = record.measuredAt,
                 systolic = record.systolic,
@@ -43,15 +43,18 @@ object ReportBuilder {
         val rows = sorted.map { toRow(it) }
         val aggregated = DailyAggregator.aggregate(sorted)
         val chartRows = aggregated.map { toRow(it) }
-        val dayGroups = rows.groupBy { TimeUtils.formatDate(it.measuredAt) }
-            .toSortedMap()
-            .map { (dateKey, dayRows) -> ReportDayGroup(dateKey, groupTitle(dateKey), dayRows) }
-        val stats = listOf(
-            ReportStat("高压", "mmHg", StatsCalculator.of(rows.mapNotNull { it.systolic?.toDouble() })),
-            ReportStat("低压", "mmHg", StatsCalculator.of(rows.mapNotNull { it.diastolic?.toDouble() })),
-            ReportStat("脉搏", "次/分", StatsCalculator.of(rows.mapNotNull { it.pulse?.toDouble() })),
-            ReportStat("体重", "kg", StatsCalculator.of(rows.mapNotNull { it.weightKg })),
-        )
+        val dayGroups =
+            rows
+                .groupBy { TimeUtils.formatDate(it.measuredAt) }
+                .toSortedMap()
+                .map { (dateKey, dayRows) -> ReportDayGroup(dateKey, groupTitle(dateKey), dayRows) }
+        val stats =
+            listOf(
+                ReportStat("高压", "mmHg", StatsCalculator.of(rows.mapNotNull { it.systolic?.toDouble() })),
+                ReportStat("低压", "mmHg", StatsCalculator.of(rows.mapNotNull { it.diastolic?.toDouble() })),
+                ReportStat("脉搏", "次/分", StatsCalculator.of(rows.mapNotNull { it.pulse?.toDouble() })),
+                ReportStat("体重", "kg", StatsCalculator.of(rows.mapNotNull { it.weightKg })),
+            )
         return ReportData(
             name = profile.name,
             heightCm = profile.heightCm,
@@ -65,10 +68,11 @@ object ReportBuilder {
         )
     }
 
-    private fun groupTitle(dateKey: String): String = runCatching {
-        val date = LocalDate.parse(dateKey)
-        "$date ${weekNames[date.dayOfWeek.value - 1]}"
-    }.getOrDefault(dateKey)
+    private fun groupTitle(dateKey: String): String =
+        runCatching {
+            val date = LocalDate.parse(dateKey)
+            "$date ${weekNames[date.dayOfWeek.value - 1]}"
+        }.getOrDefault(dateKey)
 
     fun formatValue(value: String?): String = value ?: PLACEHOLDER
 
@@ -78,18 +82,19 @@ object ReportBuilder {
 
     fun pulseText(row: ReportRow): String = row.pulse?.toString() ?: PLACEHOLDER
 
-    fun weightText(row: ReportRow): String =
-        row.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: PLACEHOLDER
+    fun weightText(row: ReportRow): String = row.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: PLACEHOLDER
 
-    fun bmiText(row: ReportRow): String =
-        row.bmi?.let { HealthRules.formatOneDecimal(it) } ?: PLACEHOLDER
+    fun bmiText(row: ReportRow): String = row.bmi?.let { HealthRules.formatOneDecimal(it) } ?: PLACEHOLDER
 
-    fun fileName(startMillis: Long, endMillis: Long, now: Long = System.currentTimeMillis()): String {
-        return "血压体重记录_" +
+    fun fileName(
+        startMillis: Long,
+        endMillis: Long,
+        now: Long = System.currentTimeMillis(),
+    ): String =
+        "血压体重记录_" +
             TimeUtils.formatDate(startMillis).replace("-", "") + "-" +
             TimeUtils.formatDate(endMillis).replace("-", "") + "_" +
             TimeUtils.formatTime(now).replace(":", "") + ".png"
-    }
 }
 
 data class ReportData(
@@ -135,7 +140,10 @@ data class ReportStat(
     val stats: IntervalStats?,
 )
 
-enum class ReportChart(val label: String, val unit: String) {
+enum class ReportChart(
+    val label: String,
+    val unit: String,
+) {
     ALL("全部", ""),
     BLOOD_PRESSURE("血压", "mmHg"),
     PULSE("脉搏", "次/分"),

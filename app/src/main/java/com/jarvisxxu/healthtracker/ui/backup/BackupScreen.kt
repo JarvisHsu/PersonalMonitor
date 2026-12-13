@@ -61,82 +61,94 @@ fun BackupScreen(
     var busy by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<BackupPayload?>(null) }
 
-    fun report(message: String, isError: Boolean) {
+    fun report(
+        message: String,
+        isError: Boolean,
+    ) {
         status = message
         statusIsError = isError
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            busy = true
-            scope.launch {
-                val result = withContext(Dispatchers.IO) {
-                    runCatching {
-                        val text = BackupCodec.encode(profile, records)
-                        context.contentResolver.openOutputStream(uri)?.use { output ->
-                            output.write(text.toByteArray(Charsets.UTF_8))
-                        } ?: error("无法写入所选位置")
-                        records.size
+    val exportLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json"),
+        ) { uri ->
+            if (uri != null) {
+                busy = true
+                scope.launch {
+                    val result =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                val text = BackupCodec.encode(profile, records)
+                                context.contentResolver.openOutputStream(uri)?.use { output ->
+                                    output.write(text.toByteArray(Charsets.UTF_8))
+                                } ?: error("无法写入所选位置")
+                                records.size
+                            }
+                        }
+                    busy = false
+                    val failure = result.exceptionOrNull()
+                    if (failure == null) {
+                        report("已导出 ${result.getOrThrow()} 条记录", false)
+                    } else {
+                        report("导出失败：${failure.message ?: "未知错误"}", true)
                     }
-                }
-                busy = false
-                val failure = result.exceptionOrNull()
-                if (failure == null) {
-                    report("已导出 ${result.getOrThrow()} 条记录", false)
-                } else {
-                    report("导出失败：${failure.message ?: "未知错误"}", true)
                 }
             }
         }
-    }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            busy = true
-            scope.launch {
-                val result = withContext(Dispatchers.IO) {
-                    runCatching {
-                        val text = context.contentResolver.openInputStream(uri)?.use { input ->
-                            String(input.readBytes(), Charsets.UTF_8)
-                        } ?: error("无法读取所选文件")
-                        BackupCodec.decode(text)
-                    }.getOrElse { failure ->
-                        BackupResult.Failure("读取失败：${failure.message ?: "未知错误"}")
-                    }
-                }
-                busy = false
-                when (result) {
-                    is BackupResult.Failure -> report(result.message, true)
-                    is BackupResult.Success -> {
-                        if (result.payload.records.isEmpty()) {
-                            report("备份文件里没有记录", true)
-                        } else {
-                            pendingImport = result.payload
+    val importLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri != null) {
+                busy = true
+                scope.launch {
+                    val result =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                val text =
+                                    context.contentResolver.openInputStream(uri)?.use { input ->
+                                        String(input.readBytes(), Charsets.UTF_8)
+                                    } ?: error("无法读取所选文件")
+                                BackupCodec.decode(text)
+                            }.getOrElse { failure ->
+                                BackupResult.Failure("读取失败：${failure.message ?: "未知错误"}")
+                            }
+                        }
+                    busy = false
+                    when (result) {
+                        is BackupResult.Failure -> report(result.message, true)
+                        is BackupResult.Success -> {
+                            if (result.payload.records.isEmpty()) {
+                                report("备份文件里没有记录", true)
+                            } else {
+                                pendingImport = result.payload
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
-    fun applyImport(payload: BackupPayload, replaceAll: Boolean) {
+    fun applyImport(
+        payload: BackupPayload,
+        replaceAll: Boolean,
+    ) {
         busy = true
         scope.launch {
-            val executed = withContext(Dispatchers.IO) {
-                if (replaceAll) {
-                    records.forEach { repository.deleteRecord(it.id) }
-                    repository.addRecords(payload.records.map { it.copy(id = 0L) })
-                    payload.records.size to 0
-                } else {
-                    val merge = BackupCodec.merge(records, payload.records)
-                    repository.addRecords(merge.added.map { it.copy(id = 0L) })
-                    merge.added.size to merge.skipped
+            val executed =
+                withContext(Dispatchers.IO) {
+                    if (replaceAll) {
+                        records.forEach { repository.deleteRecord(it.id) }
+                        repository.addRecords(payload.records.map { it.copy(id = 0L) })
+                        payload.records.size to 0
+                    } else {
+                        val merge = BackupCodec.merge(records, payload.records)
+                        repository.addRecords(merge.added.map { it.copy(id = 0L) })
+                        merge.added.size to merge.skipped
+                    }
                 }
-            }
             if (replaceAll) {
                 payload.profile?.let { repository.saveProfile(it.name, it.heightCm) }
             }
@@ -149,14 +161,16 @@ fun BackupScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -172,10 +186,11 @@ fun BackupScreen(
             )
         }
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
         ) {
             Text(
                 text = "记录只存在这台手机的应用私有目录里。换手机、误卸载、清除应用数据都会让记录永久消失，建议定期导出一份备份文件。",
@@ -185,9 +200,10 @@ fun BackupScreen(
             Spacer(modifier = Modifier.height(16.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -215,9 +231,10 @@ fun BackupScreen(
             Spacer(modifier = Modifier.height(14.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -246,11 +263,12 @@ fun BackupScreen(
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = status!!,
-                    color = if (statusIsError) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
+                    color =
+                        if (statusIsError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

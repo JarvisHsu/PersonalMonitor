@@ -7,7 +7,11 @@ import org.json.JSONObject
  * OpenAI 兼容接口的报文拼装与回包解析（org.json，与反编译实现一致）。
  */
 object LlmWire {
-    fun buildRequestBody(model: String, systemPrompt: String, userContent: String): String {
+    fun buildRequestBody(
+        model: String,
+        systemPrompt: String,
+        userContent: String,
+    ): String {
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
         messages.put(JSONObject().put("role", "user").put("content", userContent))

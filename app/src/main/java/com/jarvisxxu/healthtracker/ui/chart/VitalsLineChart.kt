@@ -83,11 +83,12 @@ fun VitalsLineChart(
     val visibleSeries = series.filter { it.points.isNotEmpty() }
     if (visibleSeries.isEmpty()) {
         Box(
-            modifier = if (fillHeight) {
-                modifier.fillMaxWidth()
-            } else {
-                modifier.fillMaxWidth().height(height.dp)
-            },
+            modifier =
+                if (fillHeight) {
+                    modifier.fillMaxWidth()
+                } else {
+                    modifier.fillMaxWidth().height(height.dp)
+                },
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -105,12 +106,14 @@ fun VitalsLineChart(
     val surfaceColor = MaterialTheme.colorScheme.surface
     Column(modifier = modifier.fillMaxWidth()) {
         if (visibleSeries.size > 1 || visibleSeries.first().name.isNotEmpty()) {
-            val dangerValues = referenceLines
-                .filter { it.color == SeverityDanger }
-                .map { formatAxisValue(it.value) }
-            val normalValues = referenceLines
-                .filter { it.color == SeverityNormal }
-                .map { formatAxisValue(it.value) }
+            val dangerValues =
+                referenceLines
+                    .filter { it.color == SeverityDanger }
+                    .map { formatAxisValue(it.value) }
+            val normalValues =
+                referenceLines
+                    .filter { it.color == SeverityNormal }
+                    .map { formatAxisValue(it.value) }
             ChartLegend(
                 series = visibleSeries,
                 normalized = !sharedAxis,
@@ -120,9 +123,10 @@ fun VitalsLineChart(
             )
         }
         Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (fillHeight) Modifier.weight(1f) else Modifier.height(height.dp)),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (fillHeight) Modifier.weight(1f) else Modifier.height(height.dp)),
         ) {
             drawChart(
                 series = visibleSeries,
@@ -157,9 +161,10 @@ private fun ChartLegend(
             series.forEach { chartSeries ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(color = chartSeries.color, shape = CircleShape),
+                        modifier =
+                            Modifier
+                                .size(8.dp)
+                                .background(color = chartSeries.color, shape = CircleShape),
                     )
                     Text(
                         text = chartSeries.name,
@@ -179,20 +184,21 @@ private fun ChartLegend(
         }
         if (dangerValues.isNotEmpty() || normalValues.isNotEmpty()) {
             Text(
-                text = buildString {
-                    append("虚线：")
-                    if (dangerValues.isNotEmpty()) {
-                        append(dangerValues.joinToString("/"))
-                        append(" 异常上限")
-                    }
-                    if (dangerValues.isNotEmpty() && normalValues.isNotEmpty()) {
-                        append(" · ")
-                    }
-                    if (normalValues.isNotEmpty()) {
-                        append(normalValues.joinToString("/"))
-                        append(" 正常上限")
-                    }
-                },
+                text =
+                    buildString {
+                        append("虚线：")
+                        if (dangerValues.isNotEmpty()) {
+                            append(dangerValues.joinToString("/"))
+                            append(" 异常上限")
+                        }
+                        if (dangerValues.isNotEmpty() && normalValues.isNotEmpty()) {
+                            append(" · ")
+                        }
+                        if (normalValues.isNotEmpty()) {
+                            append(normalValues.joinToString("/"))
+                            append(" 正常上限")
+                        }
+                    },
                 modifier = Modifier.padding(top = 2.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
@@ -222,7 +228,13 @@ private fun DrawScope.drawChart(
     showValues: Boolean,
     fillBetweenSeries: Boolean,
 ) {
-    fun xOf(maxTime: Long, minTime: Long, left: Float, width: Float, time: Long): Float =
+    fun xOf(
+        maxTime: Long,
+        minTime: Long,
+        left: Float,
+        width: Float,
+        time: Long,
+    ): Float =
         if (maxTime == minTime) {
             left + width / 2f
         } else {
@@ -236,12 +248,13 @@ private fun DrawScope.drawChart(
         value: Double,
         points: List<ChartPoint>,
     ): Float {
-        val (minValue, maxValue) = valueRange ?: run {
-            val min = points.minOf { it.value }
-            val max = points.maxOf { it.value }
-            val pad = ((max - min).takeIf { it > 0.0 } ?: 1.0) * 0.15
-            (min - pad) to (max + pad)
-        }
+        val (minValue, maxValue) =
+            valueRange ?: run {
+                val min = points.minOf { it.value }
+                val max = points.maxOf { it.value }
+                val pad = ((max - min).takeIf { it > 0.0 } ?: 1.0) * 0.15
+                (min - pad) to (max + pad)
+            }
         val span = (maxValue - minValue).takeIf { it > 0.0 } ?: 1.0
         return baseline - (((value - minValue) / span).coerceIn(0.0, 1.0) * height).toFloat()
     }
@@ -260,11 +273,12 @@ private fun DrawScope.drawChart(
     val allPoints = series.flatMap { it.points }
     val minTime = allPoints.minOf { it.time }
     val maxTime = allPoints.maxOf { it.time }
-    val axisRange = if (sharedAxis) {
-        ChartMath.niceRange(allPoints.map { it.value }, referenceLines.map { it.value }, 5)
-    } else {
-        null
-    }
+    val axisRange =
+        if (sharedAxis) {
+            ChartMath.niceRange(allPoints.map { it.value }, referenceLines.map { it.value }, 5)
+        } else {
+            null
+        }
     val valueRange = axisRange?.let { it.min to it.max }
     val axisTextStyle = TextStyle(color = labelColor, fontSize = 9.sp)
     val ticks = axisRange?.tickCount ?: 4
@@ -278,27 +292,30 @@ private fun DrawScope.drawChart(
             strokeWidth = 1f,
         )
         if (axisRange != null) {
-            val layout = textMeasurer.measure(
-                text = formatAxisValue(axisRange.min + axisRange.step * i),
-                style = axisTextStyle,
-            )
+            val layout =
+                textMeasurer.measure(
+                    text = formatAxisValue(axisRange.min + axisRange.step * i),
+                    style = axisTextStyle,
+                )
             drawText(
                 textLayoutResult = layout,
-                topLeft = Offset(
-                    leftPad - layout.size.width.toInt() - 6.dp.toPx(),
-                    y - layout.size.height.toInt() / 2f,
-                ),
+                topLeft =
+                    Offset(
+                        leftPad - layout.size.width.toInt() - 6.dp.toPx(),
+                        y - layout.size.height.toInt() / 2f,
+                    ),
             )
         }
     }
     for (referenceLine in referenceLines) {
-        val y = yForSeries(
-            valueRange = valueRange,
-            baseline = bottomEdge,
-            height = plotHeight,
-            value = referenceLine.value,
-            points = listOf(ChartPoint(0L, referenceLine.value)),
-        )
+        val y =
+            yForSeries(
+                valueRange = valueRange,
+                baseline = bottomEdge,
+                height = plotHeight,
+                value = referenceLine.value,
+                points = listOf(ChartPoint(0L, referenceLine.value)),
+            )
         if (y >= topPad && y <= bottomEdge) {
             drawLine(
                 color = referenceLine.color.copy(alpha = 0.5f),
@@ -309,17 +326,18 @@ private fun DrawScope.drawChart(
             )
         }
     }
-    val seriesY = series.map { chartSeries ->
-        chartSeries.points.map { point ->
-            yForSeries(
-                valueRange = valueRange,
-                baseline = bottomEdge,
-                height = plotHeight,
-                value = point.value,
-                points = chartSeries.points,
-            )
+    val seriesY =
+        series.map { chartSeries ->
+            chartSeries.points.map { point ->
+                yForSeries(
+                    valueRange = valueRange,
+                    baseline = bottomEdge,
+                    height = plotHeight,
+                    value = point.value,
+                    points = chartSeries.points,
+                )
+            }
         }
-    }
     series.forEachIndexed { seriesIndex, chartSeries ->
         val pointsY = seriesY[seriesIndex]
         if (chartSeries.points.size >= 2) {
@@ -391,7 +409,11 @@ private fun DrawScope.drawChart(
         series.forEachIndexed { seriesIndex, chartSeries ->
             chartSeries.points.forEachIndexed { pointIndex, point ->
                 val text = HealthRules.formatOneDecimal(point.value)
-                val width = textMeasurer.measure(text = text, style = valueTextStyle).size.width.toInt()
+                val width =
+                    textMeasurer
+                        .measure(text = text, style = valueTextStyle)
+                        .size.width
+                        .toInt()
                 labels.add(
                     ValueLabel(
                         x = xOf(maxTime, minTime, leftPad, plotWidth, point.time),
@@ -405,19 +427,25 @@ private fun DrawScope.drawChart(
         }
         val maxLabels = if (plotWidth < 700f) 8 else 14
         val labelsPerSeries = (maxLabels / series.size.coerceAtLeast(1)).coerceAtLeast(3)
-        val shownLabels = labels.filter { label ->
-            val sameSeries = labels.filter { it.seriesIndex == label.seriesIndex }
-            if (sameSeries.size <= labelsPerSeries) {
-                true
-            } else {
-                sameSeries.indexOf(label) % ceil(sameSeries.size.toDouble() / labelsPerSeries).toInt() == 0
+        val shownLabels =
+            labels.filter { label ->
+                val sameSeries = labels.filter { it.seriesIndex == label.seriesIndex }
+                if (sameSeries.size <= labelsPerSeries) {
+                    true
+                } else {
+                    sameSeries.indexOf(label) % ceil(sameSeries.size.toDouble() / labelsPerSeries).toInt() == 0
+                }
             }
-        }
-        val placements = LabelLayout.plan(
-            shownLabels.map { LabelSlot(it.x, it.seriesIndex, it.width) },
-            6f,
-        )
-        val rowHeight = textMeasurer.measure(text = "0", style = valueTextStyle).size.height.toInt() + 1.dp.toPx()
+        val placements =
+            LabelLayout.plan(
+                shownLabels.map { LabelSlot(it.x, it.seriesIndex, it.width) },
+                6f,
+            )
+        val rowHeight =
+            textMeasurer
+                .measure(text = "0", style = valueTextStyle)
+                .size.height
+                .toInt() + 1.dp.toPx()
         shownLabels.forEachIndexed { index, valueLabel ->
             val placement = placements[index]
             if (placement.draw) {
@@ -443,27 +471,30 @@ private fun DrawScope.drawChart(
     }
     val times = allPoints.map { it.time }.distinct().sorted()
     if (times.size >= 2) {
-        val indices = if (times.size <= 5) {
-            times.indices.toList()
-        } else {
-            listOf(
-                0,
-                times.size / 4,
-                times.size / 2,
-                times.size * 3 / 4,
-                times.size - 1,
-            ).distinct()
-        }
+        val indices =
+            if (times.size <= 5) {
+                times.indices.toList()
+            } else {
+                listOf(
+                    0,
+                    times.size / 4,
+                    times.size / 2,
+                    times.size * 3 / 4,
+                    times.size - 1,
+                ).distinct()
+            }
         var lastRight = Float.NEGATIVE_INFINITY
         for (index in indices) {
             val time = times[index]
-            val layout = textMeasurer.measure(
-                text = TimeUtils.formatMonthDay(time),
-                style = axisTextStyle,
-            )
+            val layout =
+                textMeasurer.measure(
+                    text = TimeUtils.formatMonthDay(time),
+                    style = axisTextStyle,
+                )
             val textWidth = layout.size.width.toInt()
-            val textLeft = (xOf(maxTime, minTime, leftPad, plotWidth, time) - textWidth / 2f)
-                .coerceIn(leftPad - leftPad / 2, rightEdge - textWidth)
+            val textLeft =
+                (xOf(maxTime, minTime, leftPad, plotWidth, time) - textWidth / 2f)
+                    .coerceIn(leftPad - leftPad / 2, rightEdge - textWidth)
             if (textLeft >= 6.dp.toPx() + lastRight) {
                 drawText(
                     textLayoutResult = layout,

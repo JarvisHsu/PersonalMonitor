@@ -46,60 +46,64 @@ fun severityColor(severity: Severity): Color {
     }
 }
 
-fun severityColorStatic(severity: Severity): Color = when (severity) {
-    Severity.NORMAL -> SeverityNormal
-    Severity.ATTENTION -> SeverityAttention
-    Severity.WARNING -> SeverityWarning
-    Severity.DANGER -> SeverityDanger
-}
+fun severityColorStatic(severity: Severity): Color =
+    when (severity) {
+        Severity.NORMAL -> SeverityNormal
+        Severity.ATTENTION -> SeverityAttention
+        Severity.WARNING -> SeverityWarning
+        Severity.DANGER -> SeverityDanger
+    }
 
-private val AppColorScheme: ColorScheme = lightColorScheme(
-    primary = BrandRed,
-    onPrimary = Color.White,
-    primaryContainer = BrandRedSoft,
-    onPrimaryContainer = Color(0xFF5C160B),
-    secondary = Color(0xFF5C524E),
-    onSecondary = Color.White,
-    secondaryContainer = BrandRedSoft,
-    onSecondaryContainer = Color(0xFF5C160B),
-    background = BackgroundWarm,
-    onBackground = InkStrong,
-    surface = SurfaceWarm,
-    onSurface = InkStrong,
-    surfaceVariant = Color(0xFFF2EBE8),
-    onSurfaceVariant = InkMedium,
-    error = SeverityDanger,
-    outline = Color(0xFFC9BCB6),
-    outlineVariant = DividerWarm,
-)
+private val AppColorScheme: ColorScheme =
+    lightColorScheme(
+        primary = BrandRed,
+        onPrimary = Color.White,
+        primaryContainer = BrandRedSoft,
+        onPrimaryContainer = Color(0xFF5C160B),
+        secondary = Color(0xFF5C524E),
+        onSecondary = Color.White,
+        secondaryContainer = BrandRedSoft,
+        onSecondaryContainer = Color(0xFF5C160B),
+        background = BackgroundWarm,
+        onBackground = InkStrong,
+        surface = SurfaceWarm,
+        onSurface = InkStrong,
+        surfaceVariant = Color(0xFFF2EBE8),
+        onSurfaceVariant = InkMedium,
+        error = SeverityDanger,
+        outline = Color(0xFFC9BCB6),
+        outlineVariant = DividerWarm,
+    )
 
-private val AppDarkColorScheme: ColorScheme = darkColorScheme(
-    primary = DarkBrandRed,
-    onPrimary = Color(0xFF3B0A02),
-    primaryContainer = Color(0xFF5C1A10),
-    onPrimaryContainer = Color(0xFFFFDAD3),
-    secondary = DarkOnSurfaceVariant,
-    onSecondary = Color(0xFF221A17),
-    secondaryContainer = Color(0xFF4A2018),
-    onSecondaryContainer = Color(0xFFFFDAD3),
-    background = DarkBackground,
-    onBackground = DarkOnSurface,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = Color(0xFF2E2522),
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    error = DarkSeverityDanger,
-    outline = Color(0xFF5C524E),
-    outlineVariant = DarkDivider,
-)
+private val AppDarkColorScheme: ColorScheme =
+    darkColorScheme(
+        primary = DarkBrandRed,
+        onPrimary = Color(0xFF3B0A02),
+        primaryContainer = Color(0xFF5C1A10),
+        onPrimaryContainer = Color(0xFFFFDAD3),
+        secondary = DarkOnSurfaceVariant,
+        onSecondary = Color(0xFF221A17),
+        secondaryContainer = Color(0xFF4A2018),
+        onSecondaryContainer = Color(0xFFFFDAD3),
+        background = DarkBackground,
+        onBackground = DarkOnSurface,
+        surface = DarkSurface,
+        onSurface = DarkOnSurface,
+        surfaceVariant = Color(0xFF2E2522),
+        onSurfaceVariant = DarkOnSurfaceVariant,
+        error = DarkSeverityDanger,
+        outline = Color(0xFF5C524E),
+        outlineVariant = DarkDivider,
+    )
 
-private val AppShapes: Shapes = Shapes(
-    RoundedCornerShape(8.dp),
-    RoundedCornerShape(10.dp),
-    RoundedCornerShape(16.dp),
-    RoundedCornerShape(22.dp),
-    RoundedCornerShape(28.dp),
-)
+private val AppShapes: Shapes =
+    Shapes(
+        RoundedCornerShape(8.dp),
+        RoundedCornerShape(10.dp),
+        RoundedCornerShape(16.dp),
+        RoundedCornerShape(22.dp),
+        RoundedCornerShape(28.dp),
+    )
 
 @Composable
 fun PersonalMonitorTheme(

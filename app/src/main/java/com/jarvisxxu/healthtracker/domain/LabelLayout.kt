@@ -14,7 +14,10 @@ data class LabelSlot(
 object LabelLayout {
     const val MAX_LAYERS = 3
 
-    fun plan(slots: List<LabelSlot>, minGap: Float = 6.0f): List<LabelPlacement> {
+    fun plan(
+        slots: List<LabelSlot>,
+        minGap: Float = 6.0f,
+    ): List<LabelPlacement> {
         if (slots.isEmpty()) {
             return emptyList()
         }

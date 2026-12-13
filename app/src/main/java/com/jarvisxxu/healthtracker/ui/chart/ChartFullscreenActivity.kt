@@ -45,17 +45,18 @@ import com.jarvisxxu.healthtracker.ui.trend.TimeRange
 import com.jarvisxxu.healthtracker.ui.trend.buildChartBundle
 
 class ChartFullscreenActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val database = HealthDatabase.get(applicationContext)
         val repository = HealthRepository(database.profileDao(), database.vitalsRecordDao())
         val extraMetric = this.intent.getStringExtra(EXTRA_METRIC)
-        val metric = extraMetric?.let { name -> ChartMetric.entries.firstOrNull { it.name == name } }
-            ?: ChartMetric.BLOOD_PRESSURE
+        val metric =
+            extraMetric?.let { name -> ChartMetric.entries.firstOrNull { it.name == name } }
+                ?: ChartMetric.BLOOD_PRESSURE
         val extraRange = this.intent.getStringExtra(EXTRA_RANGE)
-        val range = extraRange?.let { name -> TimeRange.entries.firstOrNull { it.name == name } }
-            ?: TimeRange.WEEK
+        val range =
+            extraRange?.let { name -> TimeRange.entries.firstOrNull { it.name == name } }
+                ?: TimeRange.WEEK
         setContent {
             PersonalMonitorTheme {
                 Surface(
@@ -72,7 +73,11 @@ class ChartFullscreenActivity : ComponentActivity() {
         private const val EXTRA_METRIC = "metric"
         private const val EXTRA_RANGE = "range"
 
-        fun intent(context: Context, metric: ChartMetric, range: TimeRange): Intent {
+        fun intent(
+            context: Context,
+            metric: ChartMetric,
+            range: TimeRange,
+        ): Intent {
             val intent = Intent(context, ChartFullscreenActivity::class.java)
             intent.putExtra(EXTRA_METRIC, metric.name)
             intent.putExtra(EXTRA_RANGE, range.name)
@@ -94,22 +99,26 @@ private fun FullscreenChart(
     var sampleMode by remember { mutableStateOf(SampleMode.DAILY) }
     val sortedRecords = remember(allRecords) { allRecords.sortedBy { it.measuredAt } }
     val rangeStart = remember(range) { range.startMillis() }
-    val filteredRecords = remember(sortedRecords, rangeStart) {
-        sortedRecords.filter { it.measuredAt >= rangeStart }
-    }
-    val aggregatedRecords = remember(sampleMode, filteredRecords) {
-        val grouping = sampleMode.grouping
-        if (grouping != null) DailyAggregator.aggregate(filteredRecords, grouping) else filteredRecords
-    }
+    val filteredRecords =
+        remember(sortedRecords, rangeStart) {
+            sortedRecords.filter { it.measuredAt >= rangeStart }
+        }
+    val aggregatedRecords =
+        remember(sampleMode, filteredRecords) {
+            val grouping = sampleMode.grouping
+            if (grouping != null) DailyAggregator.aggregate(filteredRecords, grouping) else filteredRecords
+        }
     val dark = isSystemInDarkTheme()
-    val chartBundle = remember(metric, aggregatedRecords, dark) {
-        buildChartBundle(metric, aggregatedRecords, dark)
-    }
+    val chartBundle =
+        remember(metric, aggregatedRecords, dark) {
+            buildChartBundle(metric, aggregatedRecords, dark)
+        }
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(horizontal = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars)
+                .padding(horizontal = 12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -185,11 +194,12 @@ private fun FullscreenChart(
                 sharedAxis = true,
                 axisUnit = "",
                 modifier = Modifier.fillMaxWidth().weight(1.0f),
-                emptyText = if (allRecords.isEmpty()) {
-                    "还没有记录，先去「记录」页填一条"
-                } else {
-                    "所选范围内" + metric.label + "数据不足 2 条"
-                },
+                emptyText =
+                    if (allRecords.isEmpty()) {
+                        "还没有记录，先去「记录」页填一条"
+                    } else {
+                        "所选范围内" + metric.label + "数据不足 2 条"
+                    },
                 fillHeight = true,
             )
         } else {
@@ -209,8 +219,9 @@ private fun FullscreenChart(
             verticalAlignment = Alignment.Top,
         ) {
             Text(
-                text = metric.label + " · " + range.label + " · " + sampleMode.label + " · " +
-                    chartBundle.timePointCount + " 个时间点",
+                text =
+                    metric.label + " · " + range.label + " · " + sampleMode.label + " · " +
+                        chartBundle.timePointCount + " 个时间点",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )

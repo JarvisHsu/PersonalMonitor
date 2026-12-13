@@ -17,7 +17,11 @@ data class AxisRange(
 }
 
 object ChartMath {
-    fun niceRange(values: List<Double>, extra: List<Double> = emptyList(), desiredTicks: Int = 4): AxisRange {
+    fun niceRange(
+        values: List<Double>,
+        extra: List<Double> = emptyList(),
+        desiredTicks: Int = 4,
+    ): AxisRange {
         val all = values + extra
         if (all.isEmpty()) {
             return AxisRange(0.0, 1.0, 0.25)
@@ -32,7 +36,10 @@ object ChartMath {
         return AxisRange(floor(low / step) * step, ceil(high / step) * step, step)
     }
 
-    private fun niceStep(rawStep: Double, integerOnly: Boolean): Double {
+    private fun niceStep(
+        rawStep: Double,
+        integerOnly: Boolean,
+    ): Double {
         if (rawStep <= 0.0) {
             return 1.0
         }
@@ -47,7 +54,11 @@ object ChartMath {
         return max(fallback * magnitude, 1.0)
     }
 
-    fun computeRange(values: List<Double>, extra: List<Double> = emptyList(), padRatio: Double = 0.15): Pair<Double, Double> {
+    fun computeRange(
+        values: List<Double>,
+        extra: List<Double> = emptyList(),
+        padRatio: Double = 0.15,
+    ): Pair<Double, Double> {
         val all = values + extra
         var pad = 1.0
         if (all.isEmpty()) {
@@ -64,7 +75,11 @@ object ChartMath {
         return (minValue - pad) to (maxValue + pad)
     }
 
-    fun valueToRatio(value: Double, min: Double, max: Double): Double {
+    fun valueToRatio(
+        value: Double,
+        min: Double,
+        max: Double,
+    ): Double {
         val span = max - min
         if (span <= 0.0) {
             return 0.5
@@ -72,7 +87,11 @@ object ChartMath {
         return ((value - min) / span).coerceIn(0.0, 1.0)
     }
 
-    fun timeToRatio(time: Long, minTime: Long, maxTime: Long): Double {
+    fun timeToRatio(
+        time: Long,
+        minTime: Long,
+        maxTime: Long,
+    ): Double {
         if (maxTime <= minTime) {
             return 0.5
         }

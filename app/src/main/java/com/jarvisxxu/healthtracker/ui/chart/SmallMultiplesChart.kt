@@ -90,20 +90,24 @@ fun SmallMultiplesChart(
                         if (chartWidth <= 0.0f || chartHeight <= 0.0f) {
                             return@Canvas
                         }
-                        val range = ChartMath.niceRange(
-                            values = item.points.map { point -> point.value },
-                            desiredTicks = 2,
-                        )
+                        val range =
+                            ChartMath.niceRange(
+                                values = item.points.map { point -> point.value },
+                                desiredTicks = 2,
+                            )
                         val span = (range.max - range.min).let { if (it > 0.0) it else 1.0 }
 
-                        fun xOf(time: Long): Float = if (maxTime == minTime) {
-                            left + chartWidth / 2.0f
-                        } else {
-                            left + (((time - minTime).toDouble() / (maxTime - minTime).toDouble()) * chartWidth).toFloat()
-                        }
+                        fun xOf(time: Long): Float =
+                            if (maxTime == minTime) {
+                                left + chartWidth / 2.0f
+                            } else {
+                                val ratio = (time - minTime).toDouble() / (maxTime - minTime).toDouble()
+                                left + (ratio * chartWidth).toFloat()
+                            }
 
                         fun yOf(value: Double): Float =
-                            (top + chartHeight) - (((value - range.min) / span).coerceIn(0.0, 1.0) * chartHeight).toFloat()
+                            (top + chartHeight) -
+                                (((value - range.min) / span).coerceIn(0.0, 1.0) * chartHeight).toFloat()
 
                         listOf(range.min, range.max).forEach { value ->
                             val y = yOf(value)
@@ -136,19 +140,25 @@ fun SmallMultiplesChart(
                             drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = center)
                             drawCircle(color = item.color, radius = 2.2.dp.toPx(), center = center)
                         }
-                        val valueStyle = TextStyle(
-                            color = item.color,
-                            fontSize = ((if (item.points.size > 6) 8.0f else 9.0f) * fontScale).sp,
-                        )
-                        val labels = item.points.map { point ->
-                            val text = HealthRules.formatOneDecimal(point.value)
-                            Triple(xOf(point.time), yOf(point.value), text) to
-                                textMeasurer.measure(text, valueStyle).size.width.toFloat()
-                        }
-                        val placements = LabelLayout.plan(
-                            slots = labels.map { entry -> LabelSlot(entry.first.first, 0, entry.second) },
-                            minGap = 4.0f,
-                        )
+                        val valueStyle =
+                            TextStyle(
+                                color = item.color,
+                                fontSize = ((if (item.points.size > 6) 8.0f else 9.0f) * fontScale).sp,
+                            )
+                        val labels =
+                            item.points.map { point ->
+                                val text = HealthRules.formatOneDecimal(point.value)
+                                Triple(xOf(point.time), yOf(point.value), text) to
+                                    textMeasurer
+                                        .measure(text, valueStyle)
+                                        .size.width
+                                        .toFloat()
+                            }
+                        val placements =
+                            LabelLayout.plan(
+                                slots = labels.map { entry -> LabelSlot(entry.first.first, 0, entry.second) },
+                                minGap = 4.0f,
+                            )
                         labels.forEachIndexed { index, entry ->
                             val placement = placements[index]
                             if (placement.draw) {
@@ -156,18 +166,21 @@ fun SmallMultiplesChart(
                                 val textWidth = layout.size.width.toFloat()
                                 val textHeight = layout.size.height.toFloat()
                                 val pillHeight = textHeight + 1.dp.toPx()
-                                val x = (entry.first.first - textWidth / 2.0f)
-                                    .coerceIn(0.0f, size.width - textWidth)
-                                val y = (entry.first.second - bottom - textHeight) -
-                                    placement.layer * pillHeight
+                                val x =
+                                    (entry.first.first - textWidth / 2.0f)
+                                        .coerceIn(0.0f, size.width - textWidth)
+                                val y =
+                                    (entry.first.second - bottom - textHeight) -
+                                        placement.layer * pillHeight
                                 if (y >= 0.0f) {
                                     drawRoundRect(
                                         color = surfaceColor.copy(alpha = 0.85f),
                                         topLeft = Offset(x - 2.dp.toPx(), y - 1.dp.toPx()),
-                                        size = Size(
-                                            width = textWidth + 4.dp.toPx(),
-                                            height = textHeight + 2.dp.toPx(),
-                                        ),
+                                        size =
+                                            Size(
+                                                width = textWidth + 4.dp.toPx(),
+                                                height = textHeight + 2.dp.toPx(),
+                                            ),
                                         cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
                                     )
                                     drawText(textLayoutResult = layout, topLeft = Offset(x, y))
@@ -177,8 +190,9 @@ fun SmallMultiplesChart(
                     }
                     val values = item.points.map { point -> point.value }
                     Text(
-                        text = HealthRules.formatOneDecimal(values.min()) +
-                            "~" + HealthRules.formatOneDecimal(values.max()),
+                        text =
+                            HealthRules.formatOneDecimal(values.min()) +
+                                "~" + HealthRules.formatOneDecimal(values.max()),
                         modifier = Modifier.width(72.dp).padding(start = 6.dp),
                         color = labelColor,
                         style = MaterialTheme.typography.labelSmall,
@@ -187,23 +201,25 @@ fun SmallMultiplesChart(
                     )
                 }
             }
-            val tickIndices = if (sortedTimes.size <= 5) {
-                sortedTimes.indices.toList()
-            } else {
-                listOf(
-                    0,
-                    sortedTimes.size / 4,
-                    sortedTimes.size / 2,
-                    (sortedTimes.size * 3) / 4,
-                    sortedTimes.size - 1,
-                ).distinct()
-            }
+            val tickIndices =
+                if (sortedTimes.size <= 5) {
+                    sortedTimes.indices.toList()
+                } else {
+                    listOf(
+                        0,
+                        sortedTimes.size / 4,
+                        sortedTimes.size / 2,
+                        (sortedTimes.size * 3) / 4,
+                        sortedTimes.size - 1,
+                    ).distinct()
+                }
             val axisTextStyle = TextStyle(color = labelColor, fontSize = (fontScale * 9.0f).sp)
             Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 58.dp, end = 72.dp)
-                    .height(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 58.dp, end = 72.dp)
+                        .height(16.dp),
             ) {
                 val width = size.width
                 val span = (maxTime - minTime).toDouble()
@@ -212,13 +228,15 @@ fun SmallMultiplesChart(
                     val time = sortedTimes[index]
                     val layout = textMeasurer.measure(TimeUtils.formatMonthDay(time), axisTextStyle)
                     val textWidth = layout.size.width.toFloat()
-                    val rawX = if (span <= 0.0) {
-                        width / 2.0f
-                    } else {
-                        (((time - minTime) / span) * width).toFloat()
-                    }
-                    val x = (rawX - textWidth / 2.0f)
-                        .coerceIn(0.0f, (width - textWidth).coerceAtLeast(0.0f))
+                    val rawX =
+                        if (span <= 0.0) {
+                            width / 2.0f
+                        } else {
+                            (((time - minTime) / span) * width).toFloat()
+                        }
+                    val x =
+                        (rawX - textWidth / 2.0f)
+                            .coerceIn(0.0f, (width - textWidth).coerceAtLeast(0.0f))
                     if (x >= lastRight + 4.dp.toPx()) {
                         drawText(textLayoutResult = layout, topLeft = Offset(x, 0.0f))
                         lastRight = x + textWidth

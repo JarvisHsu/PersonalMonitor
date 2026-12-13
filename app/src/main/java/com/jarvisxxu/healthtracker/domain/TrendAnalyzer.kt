@@ -4,13 +4,17 @@ import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 import kotlin.math.abs
 
 object TrendAnalyzer {
-
     const val BP_THRESHOLD = 5.0
     const val PULSE_THRESHOLD = 5.0
     const val WEIGHT_THRESHOLD = 1.0
     private const val CONSECUTIVE_LIMIT = 3
 
-    fun analyze(title: String, values: List<Double>, threshold: Double, unit: String): TrendNote {
+    fun analyze(
+        title: String,
+        values: List<Double>,
+        threshold: Double,
+        unit: String,
+    ): TrendNote {
         val size = values.size
         if (size < 2) {
             return TrendNote(title, TrendDirection.INSUFFICIENT, 0.0, size, "记录不足 2 次，暂不判断趋势")

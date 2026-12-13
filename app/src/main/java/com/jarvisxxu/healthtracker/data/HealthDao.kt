@@ -26,9 +26,12 @@ interface VitalsRecordDao {
 
     @Query(
         "SELECT * FROM vitals_record WHERE measured_at >= :from AND measured_at <= :to " +
-            "ORDER BY measured_at ASC, id ASC"
+            "ORDER BY measured_at ASC, id ASC",
     )
-    fun observeRange(from: Long, to: Long): Flow<List<VitalsRecordEntity>>
+    fun observeRange(
+        from: Long,
+        to: Long,
+    ): Flow<List<VitalsRecordEntity>>
 
     @Query("SELECT * FROM vitals_record ORDER BY measured_at DESC, id DESC LIMIT 1")
     fun observeLatest(): Flow<VitalsRecordEntity?>

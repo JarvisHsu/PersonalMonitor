@@ -37,10 +37,11 @@ fun RecordRow(
     onClick: (() -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(vertical = 10.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+                .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -66,13 +67,14 @@ fun RecordRow(
                 }
             }
             val periodLabel = MeasurementPeriod.labelOf(record.periodTag)
-            val timeLabel = if (periodLabel != null) {
-                "$periodLabel ${timeText(record.measuredAt)}"
-            } else if (showDate) {
-                compactDate(record.measuredAt)
-            } else {
-                timeText(record.measuredAt)
-            }
+            val timeLabel =
+                if (periodLabel != null) {
+                    "$periodLabel ${timeText(record.measuredAt)}"
+                } else if (showDate) {
+                    compactDate(record.measuredAt)
+                } else {
+                    timeText(record.measuredAt)
+                }
             Text(
                 text = "$timeLabel · ${unitSummary(record)}",
                 modifier = Modifier.padding(top = 4.dp),
@@ -98,7 +100,11 @@ fun RecordRow(
 }
 
 @Composable
-private fun MetricValue(label: String, value: String, unit: String? = null) {
+private fun MetricValue(
+    label: String,
+    value: String,
+    unit: String? = null,
+) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(
             text = value,

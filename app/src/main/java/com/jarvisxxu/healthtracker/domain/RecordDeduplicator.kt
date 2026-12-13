@@ -3,7 +3,6 @@ package com.jarvisxxu.healthtracker.domain
 import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 
 object RecordDeduplicator {
-
     data class Result(
         val unique: List<VitalsRecordEntity>,
         val duplicatesSkipped: Int,
@@ -12,8 +11,13 @@ object RecordDeduplicator {
     fun identityKey(record: VitalsRecordEntity): String =
         keyOf(record.measuredAt, record.systolic, record.diastolic, record.pulse, record.weightKg)
 
-    fun keyOf(measuredAt: Long?, systolic: Int?, diastolic: Int?, pulse: Int?, weightKg: Double?): String =
-        "$measuredAt|$systolic|$diastolic|$pulse|$weightKg"
+    fun keyOf(
+        measuredAt: Long?,
+        systolic: Int?,
+        diastolic: Int?,
+        pulse: Int?,
+        weightKg: Double?,
+    ): String = "$measuredAt|$systolic|$diastolic|$pulse|$weightKg"
 
     fun dedupe(
         existing: List<VitalsRecordEntity>,

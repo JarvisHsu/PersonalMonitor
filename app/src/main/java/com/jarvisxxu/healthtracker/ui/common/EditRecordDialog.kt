@@ -57,16 +57,17 @@ fun EditRecordDialog(
                     val weight = parseOptionalDouble(state.weight)
                     when (val result = VitalsValidator.validate(systolic, diastolic, pulse, weight)) {
                         is VitalsValidator.Result.Error -> error = result.message
-                        VitalsValidator.Result.Ok -> onSave(
-                            record.copy(
-                                measuredAt = state.measuredAt,
-                                systolic = systolic,
-                                diastolic = diastolic,
-                                pulse = pulse,
-                                weightKg = weight,
-                                periodTag = state.period,
-                            ),
-                        )
+                        VitalsValidator.Result.Ok ->
+                            onSave(
+                                record.copy(
+                                    measuredAt = state.measuredAt,
+                                    systolic = systolic,
+                                    diastolic = diastolic,
+                                    pulse = pulse,
+                                    weightKg = weight,
+                                    periodTag = state.period,
+                                ),
+                            )
                     }
                 },
             ) {

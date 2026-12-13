@@ -56,12 +56,12 @@ import com.jarvisxxu.healthtracker.domain.CsvExporter
 import com.jarvisxxu.healthtracker.domain.ReportBuilder
 import com.jarvisxxu.healthtracker.domain.ReportChart
 import com.jarvisxxu.healthtracker.domain.TimeUtils
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @Composable
 fun ExportScreen(
@@ -83,9 +83,10 @@ fun ExportScreen(
     var chartMetric by remember { mutableStateOf(ReportChart.BLOOD_PRESSURE) }
     val startMillis = remember(startDate) { TimeUtils.startOfDay(startDate) }
     val endMillis = remember(endDate) { TimeUtils.startOfDay(endDate.plusDays(1)) - 1 }
-    val report = remember(records, startMillis, endMillis, profile) {
-        ReportBuilder.build(profile, records, startMillis, endMillis)
-    }
+    val report =
+        remember(records, startMillis, endMillis, profile) {
+            ReportBuilder.build(profile, records, startMillis, endMillis)
+        }
 
     fun runExport() {
         if (report.isEmpty) {
@@ -95,17 +96,18 @@ fun ExportScreen(
             busy = true
             status = null
             scope.launch {
-                val result = withContext(Dispatchers.Default) {
-                    runCatching {
-                        ReportSaver.save(
-                            context,
-                            ReportRenderer.render(report, chartMetric),
-                            ReportBuilder.fileName(startMillis, endMillis),
-                        )
-                    }.getOrElse { e ->
-                        SaveResult.Failure("生成图片失败：" + (e.message ?: "未知错误"))
+                val result =
+                    withContext(Dispatchers.Default) {
+                        runCatching {
+                            ReportSaver.save(
+                                context,
+                                ReportRenderer.render(report, chartMetric),
+                                ReportBuilder.fileName(startMillis, endMillis),
+                            )
+                        }.getOrElse { e ->
+                            SaveResult.Failure("生成图片失败：" + (e.message ?: "未知错误"))
+                        }
                     }
-                }
                 busy = false
                 when (result) {
                     is SaveResult.Success -> {
@@ -123,39 +125,42 @@ fun ExportScreen(
         }
     }
 
-    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) {
-            busy = true
-            scope.launch {
-                val ok = withContext(Dispatchers.IO) {
-                    runCatching {
-                        val text = CsvExporter.build(report)
-                        val output = context.contentResolver.openOutputStream(uri) ?: error("无法写入所选位置")
-                        output.use { stream -> stream.write(text.toByteArray(Charsets.UTF_8)) }
-                        report.recordCount
+    val csvLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+            if (uri != null) {
+                busy = true
+                scope.launch {
+                    val ok =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                val text = CsvExporter.build(report)
+                                val output = context.contentResolver.openOutputStream(uri) ?: error("无法写入所选位置")
+                                output.use { stream -> stream.write(text.toByteArray(Charsets.UTF_8)) }
+                                report.recordCount
+                            }
+                        }
+                    busy = false
+                    val failure = ok.exceptionOrNull()
+                    if (failure == null) {
+                        statusIsError = false
+                        status = "已导出 " + ok.getOrThrow() + " 行明细到 CSV"
+                    } else {
+                        statusIsError = true
+                        status = "CSV 导出失败：" + (failure.message ?: "未知错误")
                     }
-                }
-                busy = false
-                val failure = ok.exceptionOrNull()
-                if (failure == null) {
-                    statusIsError = false
-                    status = "已导出 " + ok.getOrThrow() + " 行明细到 CSV"
-                } else {
-                    statusIsError = true
-                    status = "CSV 导出失败：" + (failure.message ?: "未知错误")
                 }
             }
         }
-    }
 
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            runExport()
-        } else {
-            statusIsError = true
-            status = "没有存储权限，无法保存图片"
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                runExport()
+            } else {
+                statusIsError = true
+                status = "没有存储权限，无法保存图片"
+            }
         }
-    }
 
     fun startExport() {
         if (Build.VERSION.SDK_INT < 29 &&
@@ -171,16 +176,18 @@ fun ExportScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.Start,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -194,10 +201,11 @@ fun ExportScreen(
             )
         }
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.Top,
             horizontalAlignment = Alignment.Start,
         ) {
@@ -266,16 +274,18 @@ fun ExportScreen(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = if (startDate.isAfter(endDate)) {
-                            "开始日期不能晚于结束日期"
-                        } else {
-                            "该区间共 " + report.recordCount + " 条记录，覆盖 " + report.dayGroups.size + " 天"
-                        },
-                        color = if (startDate.isAfter(endDate)) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
+                        text =
+                            if (startDate.isAfter(endDate)) {
+                                "开始日期不能晚于结束日期"
+                            } else {
+                                "该区间共 " + report.recordCount + " 条记录，覆盖 " + report.dayGroups.size + " 天"
+                            },
+                        color =
+                            if (startDate.isAfter(endDate)) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -303,28 +313,31 @@ fun ExportScreen(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = { startExport() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 52.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 52.dp),
                 enabled = !busy && !startDate.isAfter(endDate),
             ) {
                 Text(
-                    text = if (busy) {
-                        "正在生成…"
-                    } else {
-                        if (report.isEmpty) "该区间无记录" else "生成并保存到相册"
-                    },
+                    text =
+                        if (busy) {
+                            "正在生成…"
+                        } else {
+                            if (report.isEmpty) "该区间无记录" else "生成并保存到相册"
+                        },
                 )
             }
             if (status != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = status!!,
-                    color = if (statusIsError) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
+                    color =
+                        if (statusIsError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -374,9 +387,10 @@ fun ExportScreen(
     if (pickingStart != null) {
         val isPickingStart = pickingStart!!
         val selectedDate = if (isPickingStart) startDate else endDate
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        )
+        val datePickerState =
+            rememberDatePickerState(
+                initialSelectedDateMillis = selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            )
         DatePickerDialog(
             onDismissRequest = { pickingStart = null },
             confirmButton = {

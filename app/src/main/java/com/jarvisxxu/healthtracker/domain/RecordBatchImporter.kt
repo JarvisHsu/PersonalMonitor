@@ -4,21 +4,22 @@ import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 import com.jarvisxxu.healthtracker.domain.llm.ParsedRecord
 
 object RecordBatchImporter {
-
     fun partition(records: List<VitalsRecordEntity>): BatchPartition {
         val accepted = ArrayList<VitalsRecordEntity>()
         val rejected = ArrayList<String>()
         for (record in records) {
-            val validation = VitalsValidator.validate(
-                record.systolic,
-                record.diastolic,
-                record.pulse,
-                record.weightKg,
-            )
-            when (validation) {
-                is VitalsValidator.Result.Error -> rejected.add(
-                    TimeUtils.formatFull(record.measuredAt) + "：" + validation.message
+            val validation =
+                VitalsValidator.validate(
+                    record.systolic,
+                    record.diastolic,
+                    record.pulse,
+                    record.weightKg,
                 )
+            when (validation) {
+                is VitalsValidator.Result.Error ->
+                    rejected.add(
+                        TimeUtils.formatFull(record.measuredAt) + "：" + validation.message,
+                    )
 
                 VitalsValidator.Result.Ok -> accepted.add(record)
             }

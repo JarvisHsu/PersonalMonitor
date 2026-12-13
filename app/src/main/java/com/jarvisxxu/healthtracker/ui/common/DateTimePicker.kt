@@ -68,9 +68,10 @@ fun MeasurementTimePicker(
                     }
                 }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     OutlinedTextField(
@@ -126,13 +127,16 @@ fun MeasurementTimePicker(
     )
 
     if (showCalendar) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = TimeUtils.toLocalDateTime(epochMillis)
-                .toLocalDate()
-                .atStartOfDay(ZoneOffset.UTC)
-                .toInstant()
-                .toEpochMilli(),
-        )
+        val datePickerState =
+            rememberDatePickerState(
+                initialSelectedDateMillis =
+                    TimeUtils
+                        .toLocalDateTime(epochMillis)
+                        .toLocalDate()
+                        .atStartOfDay(ZoneOffset.UTC)
+                        .toInstant()
+                        .toEpochMilli(),
+            )
         DatePickerDialog(
             onDismissRequest = { showCalendar = false },
             confirmButton = {
@@ -140,12 +144,14 @@ fun MeasurementTimePicker(
                     onClick = {
                         val selectedDateMillis = datePickerState.selectedDateMillis
                         if (selectedDateMillis != null) {
-                            val days = ChronoUnit.DAYS.between(
-                                Instant.ofEpochMilli(selectedDateMillis)
-                                    .atZone(ZoneOffset.UTC)
-                                    .toLocalDate(),
-                                TimeUtils.toLocalDateTime(System.currentTimeMillis()).toLocalDate(),
-                            )
+                            val days =
+                                ChronoUnit.DAYS.between(
+                                    Instant
+                                        .ofEpochMilli(selectedDateMillis)
+                                        .atZone(ZoneOffset.UTC)
+                                        .toLocalDate(),
+                                    TimeUtils.toLocalDateTime(System.currentTimeMillis()).toLocalDate(),
+                                )
                             if (days >= 0) {
                                 daysAgo = days.toString()
                             }
@@ -167,7 +173,10 @@ fun MeasurementTimePicker(
     }
 }
 
-fun compactDate(epochMillis: Long, now: Long = System.currentTimeMillis()): String {
+fun compactDate(
+    epochMillis: Long,
+    now: Long = System.currentTimeMillis(),
+): String {
     val daysAgo = TimeUtils.daysAgoOf(epochMillis, now)
     val time = TimeUtils.formatTime(epochMillis)
     if (daysAgo == 0) {
@@ -182,7 +191,10 @@ fun compactDate(epochMillis: Long, now: Long = System.currentTimeMillis()): Stri
     return TimeUtils.formatFull(epochMillis)
 }
 
-fun groupDateTitle(epochMillis: Long, now: Long = System.currentTimeMillis()): String {
+fun groupDateTitle(
+    epochMillis: Long,
+    now: Long = System.currentTimeMillis(),
+): String {
     val daysAgo = TimeUtils.daysAgoOf(epochMillis, now)
     if (daysAgo == 0) {
         return "今天"

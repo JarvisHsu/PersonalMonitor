@@ -74,23 +74,27 @@ fun HistoryScreen(
         }
     }
 
-    val dayGroups = remember(records) {
-        records.groupBy { TimeUtils.formatDate(it.measuredAt) }
-            .toList()
-            .sortedByDescending { it.first }
-    }
+    val dayGroups =
+        remember(records) {
+            records
+                .groupBy { TimeUtils.formatDate(it.measuredAt) }
+                .toList()
+                .sortedByDescending { it.first }
+        }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
@@ -125,9 +129,10 @@ fun HistoryScreen(
                     dayGroups.forEach { (date, dayRecords) ->
                         item(key = "header-$date") {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -144,18 +149,19 @@ fun HistoryScreen(
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
                                 val clipboardManager = LocalClipboardManager.current
-                                val copyDay = remember(clipboardManager, dayRecords) {
-                                    {
-                                        clipboardManager.setText(
-                                            AnnotatedString(
-                                                RecordShareText.day(
-                                                    dayRecords,
-                                                    groupDateTitle(dayRecords.first().measuredAt),
+                                val copyDay =
+                                    remember(clipboardManager, dayRecords) {
+                                        {
+                                            clipboardManager.setText(
+                                                AnnotatedString(
+                                                    RecordShareText.day(
+                                                        dayRecords,
+                                                        groupDateTitle(dayRecords.first().measuredAt),
+                                                    ),
                                                 ),
-                                            ),
-                                        )
+                                            )
+                                        }
                                     }
-                                }
                                 TextButton(
                                     onClick = copyDay,
                                     contentPadding = PaddingValues(horizontal = 6.dp),
@@ -169,10 +175,11 @@ fun HistoryScreen(
                         }
                         items(dayRecords, key = { it.id }) { record ->
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { detail = record }
-                                    .padding(horizontal = 16.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { detail = record }
+                                        .padding(horizontal = 16.dp),
                             ) {
                                 RecordRow(
                                     record = record,
@@ -200,8 +207,7 @@ fun HistoryScreen(
                         runCatching { repository.addRecord(target.copy(id = 0L)) }
                             .onSuccess {
                                 Log.d("UndoRestore", "恢复成功 newId=" + it + " old=" + target.id)
-                            }
-                            .onFailure {
+                            }.onFailure {
                                 Log.e("UndoRestore", "恢复失败", it)
                             }
                     }

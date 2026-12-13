@@ -1,7 +1,6 @@
 package com.jarvisxxu.healthtracker.domain
 
 object VitalsValidator {
-
     const val SYSTOLIC_MIN = 60
     const val SYSTOLIC_MAX = 260
     const val DIASTOLIC_MIN = 30
@@ -12,13 +11,19 @@ object VitalsValidator {
     const val WEIGHT_MAX = 300.0
 
     sealed interface Result {
-
         data object Ok : Result
 
-        data class Error(val message: String) : Result
+        data class Error(
+            val message: String,
+        ) : Result
     }
 
-    fun validate(systolic: Int?, diastolic: Int?, pulse: Int?, weightKg: Double?): Result {
+    fun validate(
+        systolic: Int?,
+        diastolic: Int?,
+        pulse: Int?,
+        weightKg: Double?,
+    ): Result {
         if (systolic == null && diastolic == null && pulse == null && weightKg == null) {
             return Result.Error("至少填写一项指标")
         }

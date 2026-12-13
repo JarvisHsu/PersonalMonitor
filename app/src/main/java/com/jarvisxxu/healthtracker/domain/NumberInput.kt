@@ -3,7 +3,10 @@ package com.jarvisxxu.healthtracker.domain
 object NumberInput {
     const val MAX_LENGTH = 6
 
-    fun sanitize(input: String, allowDecimal: Boolean): String {
+    fun sanitize(
+        input: String,
+        allowDecimal: Boolean,
+    ): String {
         val sb = StringBuilder()
         var hasDecimal = false
         for (c in input) {

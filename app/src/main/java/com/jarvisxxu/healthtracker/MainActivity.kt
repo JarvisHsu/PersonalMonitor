@@ -13,7 +13,6 @@ import com.jarvisxxu.healthtracker.ui.AppRoot
 import com.jarvisxxu.healthtracker.ui.theme.PersonalMonitorTheme
 
 class MainActivity : ComponentActivity() {
-
     private val repository: HealthRepository by lazy {
         val database = HealthDatabase.get(applicationContext)
         HealthRepository(database.profileDao(), database.vitalsRecordDao())

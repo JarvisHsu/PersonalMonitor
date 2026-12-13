@@ -18,7 +18,6 @@ import com.jarvisxxu.healthtracker.domain.ReportRow
 import com.jarvisxxu.healthtracker.domain.TimeUtils
 
 object ReportRenderer {
-
     private const val MAX_HEIGHT = 14000
     const val WIDTH = 1080
 
@@ -39,16 +38,20 @@ object ReportRenderer {
     private val NORMAL_STYLE = ReportStyle(46.0f, 30.0f, 24.0f)
     private val COMPACT_STYLE = ReportStyle(36.0f, 26.0f, 21.0f)
 
-    fun render(data: ReportData, metric: ReportChart = ReportChart.BLOOD_PRESSURE): Bitmap {
+    fun render(
+        data: ReportData,
+        metric: ReportChart = ReportChart.BLOOD_PRESSURE,
+    ): Bitmap {
         var style = NORMAL_STYLE
         if (estimateHeight(data, style, metric) > MAX_HEIGHT) {
             style = COMPACT_STYLE
         }
-        val bitmap = Bitmap.createBitmap(
-            WIDTH,
-            estimateHeight(data, style, metric).toInt().coerceAtLeast(400),
-            Bitmap.Config.ARGB_8888,
-        )
+        val bitmap =
+            Bitmap.createBitmap(
+                WIDTH,
+                estimateHeight(data, style, metric).toInt().coerceAtLeast(400),
+                Bitmap.Config.ARGB_8888,
+            )
         val canvas = Canvas(bitmap)
         canvas.drawColor(-1)
         drawFooter(
@@ -75,17 +78,19 @@ object ReportRenderer {
         layout: ReportStyle = NORMAL_STYLE,
         metric: ReportChart = ReportChart.BLOOD_PRESSURE,
     ): Float {
-        val chartHeight = if (metric == ReportChart.ALL) {
-            val flags = listOf(
-                data.chartRows.any { it.systolic != null },
-                data.chartRows.any { it.diastolic != null },
-                data.chartRows.any { it.pulse != null },
-                data.chartRows.any { it.weightKg != null },
-            )
-            flags.count { it }.coerceAtLeast(1) * 118.0f + 60.0f + 40.0f
-        } else {
-            420.0f
-        }
+        val chartHeight =
+            if (metric == ReportChart.ALL) {
+                val flags =
+                    listOf(
+                        data.chartRows.any { it.systolic != null },
+                        data.chartRows.any { it.diastolic != null },
+                        data.chartRows.any { it.pulse != null },
+                        data.chartRows.any { it.weightKg != null },
+                    )
+                flags.count { it }.coerceAtLeast(1) * 118.0f + 60.0f + 40.0f
+            } else {
+                420.0f
+            }
         var height = 328.0f + chartHeight + layout.rowHeight + 16.0f
         for (group in data.dayGroups) {
             height += layout.rowHeight + 10.0f + group.rows.size * layout.rowHeight
@@ -93,7 +98,12 @@ object ReportRenderer {
         return height + 110.0f + PADDING
     }
 
-    private fun drawHeader(canvas: Canvas, data: ReportData, style: ReportStyle, top: Float): Float {
+    private fun drawHeader(
+        canvas: Canvas,
+        data: ReportData,
+        style: ReportStyle,
+        top: Float,
+    ): Float {
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG)
         titlePaint.color = COLOR_INK
         titlePaint.textSize = 46.0f
@@ -127,7 +137,12 @@ object ReportRenderer {
         return dividerTop + 20.0f
     }
 
-    private fun drawStats(canvas: Canvas, data: ReportData, style: ReportStyle, top: Float): Float {
+    private fun drawStats(
+        canvas: Canvas,
+        data: ReportData,
+        style: ReportStyle,
+        top: Float,
+    ): Float {
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         labelPaint.color = COLOR_INK_WEAK
         labelPaint.textSize = style.smallSize
@@ -140,9 +155,10 @@ object ReportRenderer {
             canvas.drawText(stat.label, x, labelPaint.textSize + top, labelPaint)
             val average = stat.stats?.let { "均 " + HealthRules.formatOneDecimal(it.average) } ?: "--"
             canvas.drawText(average, x, labelPaint.textSize + top + 12.0f + valuePaint.textSize, valuePaint)
-            val range = stat.stats?.let {
-                HealthRules.formatOneDecimal(it.min) + " ~ " + HealthRules.formatOneDecimal(it.max)
-            } ?: "无数据"
+            val range =
+                stat.stats?.let {
+                    HealthRules.formatOneDecimal(it.min) + " ~ " + HealthRules.formatOneDecimal(it.max)
+                } ?: "无数据"
             canvas.drawText(
                 range,
                 x,
@@ -153,50 +169,55 @@ object ReportRenderer {
         return top + 118.0f
     }
 
-    private fun seriesFor(chart: List<ReportRow>, metric: ReportChart): List<ChartSeriesDef> {
-        return when (metric) {
-            ReportChart.BLOOD_PRESSURE -> listOf(
-                ChartSeriesDef(
-                    "高压",
-                    COLOR_SYSTOLIC,
-                    chart.filter { it.systolic != null }.map { it.measuredAt to it.systolic!!.toDouble() },
-                ),
-                ChartSeriesDef(
-                    "低压",
-                    COLOR_DIASTOLIC,
-                    chart.filter { it.diastolic != null }.map { it.measuredAt to it.diastolic!!.toDouble() },
-                ),
-            )
+    private fun seriesFor(
+        chart: List<ReportRow>,
+        metric: ReportChart,
+    ): List<ChartSeriesDef> =
+        when (metric) {
+            ReportChart.BLOOD_PRESSURE ->
+                listOf(
+                    ChartSeriesDef(
+                        "高压",
+                        COLOR_SYSTOLIC,
+                        chart.filter { it.systolic != null }.map { it.measuredAt to it.systolic!!.toDouble() },
+                    ),
+                    ChartSeriesDef(
+                        "低压",
+                        COLOR_DIASTOLIC,
+                        chart.filter { it.diastolic != null }.map { it.measuredAt to it.diastolic!!.toDouble() },
+                    ),
+                )
 
-            ReportChart.PULSE -> listOf(
-                ChartSeriesDef(
-                    "脉搏",
-                    COLOR_PULSE,
-                    chart.filter { it.pulse != null }.map { it.measuredAt to it.pulse!!.toDouble() },
-                ),
-            )
+            ReportChart.PULSE ->
+                listOf(
+                    ChartSeriesDef(
+                        "脉搏",
+                        COLOR_PULSE,
+                        chart.filter { it.pulse != null }.map { it.measuredAt to it.pulse!!.toDouble() },
+                    ),
+                )
 
-            ReportChart.WEIGHT -> listOf(
-                ChartSeriesDef(
-                    "体重",
-                    COLOR_WEIGHT,
-                    chart.filter { it.weightKg != null }.map { it.measuredAt to it.weightKg!! },
-                ),
-            )
+            ReportChart.WEIGHT ->
+                listOf(
+                    ChartSeriesDef(
+                        "体重",
+                        COLOR_WEIGHT,
+                        chart.filter { it.weightKg != null }.map { it.measuredAt to it.weightKg!! },
+                    ),
+                )
 
-            ReportChart.ALL -> seriesFor(chart, ReportChart.BLOOD_PRESSURE) +
-                seriesFor(chart, ReportChart.PULSE) +
-                seriesFor(chart, ReportChart.WEIGHT)
+            ReportChart.ALL ->
+                seriesFor(chart, ReportChart.BLOOD_PRESSURE) +
+                    seriesFor(chart, ReportChart.PULSE) +
+                    seriesFor(chart, ReportChart.WEIGHT)
         }
-    }
 
-    private fun referenceValueFor(metric: ReportChart): Double? {
-        return when (metric) {
+    private fun referenceValueFor(metric: ReportChart): Double? =
+        when (metric) {
             ReportChart.BLOOD_PRESSURE -> 140.0
             ReportChart.PULSE -> 100.0
             ReportChart.WEIGHT, ReportChart.ALL -> null
         }
-    }
 
     private fun drawChart(
         canvas: Canvas,
@@ -238,10 +259,11 @@ object ReportRenderer {
         }
         val allValues = series.flatMap { def -> def.points.map { it.second } }
         val reference = referenceValueFor(metric)
-        val (minValue, maxValue) = ChartMath.computeRange(
-            allValues,
-            if (reference != null) listOf(reference) else emptyList(),
-        )
+        val (minValue, maxValue) =
+            ChartMath.computeRange(
+                allValues,
+                if (reference != null) listOf(reference) else emptyList(),
+            )
         val startMillis = chart.first().measuredAt
         val endMillis = chart.last().measuredAt
         val chartRight = 1032.0f
@@ -295,10 +317,11 @@ object ReportRenderer {
             val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             labelPaint.color = COLOR_INK_MEDIUM
             labelPaint.textSize = style.smallSize - 4.0f
-            val placements = LabelLayout.plan(
-                labels.map { LabelSlot(it.x, it.seriesIndex, it.width) },
-                4.0f,
-            )
+            val placements =
+                LabelLayout.plan(
+                    labels.map { LabelSlot(it.x, it.seriesIndex, it.width) },
+                    4.0f,
+                )
             labels.forEachIndexed { index, label ->
                 val placement = placements[index]
                 if (placement.draw) {
@@ -328,11 +351,12 @@ object ReportRenderer {
             legendX += titlePaint.measureText(def.name) + 32.0f + 40.0f
         }
         if (reference != null) {
-            val text = if (metric == ReportChart.BLOOD_PRESSURE) {
-                "虚线：收缩压 " + reference.toInt() + " 为高血压阈值"
-            } else {
-                "虚线：" + reference.toInt() + " 为参考上限"
-            }
+            val text =
+                if (metric == ReportChart.BLOOD_PRESSURE) {
+                    "虚线：收缩压 " + reference.toInt() + " 为高血压阈值"
+                } else {
+                    "虚线：" + reference.toInt() + " 为参考上限"
+                }
             val referenceLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             referenceLabelPaint.color = COLOR_INK_WEAK
             referenceLabelPaint.textSize = style.smallSize - labelGap
@@ -355,28 +379,29 @@ object ReportRenderer {
             top + style.smallSize,
             titlePaint,
         )
-        val allSeries = listOf(
-            Triple(
-                "高压",
-                COLOR_SYSTOLIC,
-                chart.filter { it.systolic != null }.map { it.measuredAt to it.systolic!!.toDouble() },
-            ),
-            Triple(
-                "低压",
-                COLOR_DIASTOLIC,
-                chart.filter { it.diastolic != null }.map { it.measuredAt to it.diastolic!!.toDouble() },
-            ),
-            Triple(
-                "脉搏",
-                COLOR_PULSE,
-                chart.filter { it.pulse != null }.map { it.measuredAt to it.pulse!!.toDouble() },
-            ),
-            Triple(
-                "体重",
-                COLOR_WEIGHT,
-                chart.filter { it.weightKg != null }.map { it.measuredAt to it.weightKg!! },
-            ),
-        ).filter { it.third.isNotEmpty() }
+        val allSeries =
+            listOf(
+                Triple(
+                    "高压",
+                    COLOR_SYSTOLIC,
+                    chart.filter { it.systolic != null }.map { it.measuredAt to it.systolic!!.toDouble() },
+                ),
+                Triple(
+                    "低压",
+                    COLOR_DIASTOLIC,
+                    chart.filter { it.diastolic != null }.map { it.measuredAt to it.diastolic!!.toDouble() },
+                ),
+                Triple(
+                    "脉搏",
+                    COLOR_PULSE,
+                    chart.filter { it.pulse != null }.map { it.measuredAt to it.pulse!!.toDouble() },
+                ),
+                Triple(
+                    "体重",
+                    COLOR_WEIGHT,
+                    chart.filter { it.weightKg != null }.map { it.measuredAt to it.weightKg!! },
+                ),
+            ).filter { it.third.isNotEmpty() }
         if (allSeries.isEmpty()) {
             val emptyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
             emptyPaint.color = COLOR_INK_WEAK
@@ -441,11 +466,12 @@ object ReportRenderer {
                 val y = py(point.second)
                 canvas.drawCircle(x, y, 5.0f, dotPaint)
                 val intValue = point.second.toInt()
-                val text = if (point.second == intValue.toDouble()) {
-                    intValue.toString()
-                } else {
-                    HealthRules.formatOneDecimal(point.second)
-                }
+                val text =
+                    if (point.second == intValue.toDouble()) {
+                        intValue.toString()
+                    } else {
+                        HealthRules.formatOneDecimal(point.second)
+                    }
                 val width = valuePaint.measureText(text)
                 val labelX = (x - width / 2.0f).coerceIn(126.0f, 922.0f - width)
                 val labelY = (y - 10.0f).coerceAtLeast(lineTop + valuePaint.textSize)
@@ -519,17 +545,23 @@ object ReportRenderer {
             val y = yOf(point.second)
             canvas.drawCircle(x, y, 6.0f, dotPaint)
             val intValue = point.second.toInt()
-            val text = if (point.second == intValue.toDouble()) {
-                intValue.toString()
-            } else {
-                HealthRules.formatOneDecimal(point.second)
-            }
+            val text =
+                if (point.second == intValue.toDouble()) {
+                    intValue.toString()
+                } else {
+                    HealthRules.formatOneDecimal(point.second)
+                }
             labels.add(ReportValueLabel(x, y, text, measurePaint.measureText(text), seriesIndex))
         }
         return labels
     }
 
-    private fun drawTable(canvas: Canvas, data: ReportData, style: ReportStyle, top: Float): Float {
+    private fun drawTable(
+        canvas: Canvas,
+        data: ReportData,
+        style: ReportStyle,
+        top: Float,
+    ): Float {
         val headerPaint = Paint()
         headerPaint.color = COLOR_HEADER_BG
         val headerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -546,7 +578,13 @@ object ReportRenderer {
         COL_TITLES.forEachIndexed { index, title ->
             canvas.drawText(
                 title,
-                if (index == 0) COL_X[index] else (COL_X[index] + columnWidth(index)) - headerTextPaint.measureText(title),
+                if (index ==
+                    0
+                ) {
+                    COL_X[index]
+                } else {
+                    (COL_X[index] + columnWidth(index)) - headerTextPaint.measureText(title)
+                },
                 (style.rowHeight + titleTop) - 14.0f,
                 headerTextPaint,
             )
@@ -583,21 +621,28 @@ object ReportRenderer {
         return rowTop + 24.0f
     }
 
-    private fun drawRow(canvas: Canvas, row: ReportRow, style: ReportStyle, paint: Paint, top: Float) {
+    private fun drawRow(
+        canvas: Canvas,
+        row: ReportRow,
+        style: ReportStyle,
+        paint: Paint,
+        top: Float,
+    ) {
         val baseline = (top + style.rowHeight) - 14.0f
         val periodLabel = MeasurementPeriod.labelOf(row.periodTag)
-        val values = arrayOf(
-            if (periodLabel != null) {
-                periodLabel + " " + TimeUtils.formatTime(row.measuredAt)
-            } else {
-                TimeUtils.formatTime(row.measuredAt)
-            },
-            ReportBuilder.systolicText(row),
-            ReportBuilder.diastolicText(row),
-            ReportBuilder.pulseText(row),
-            ReportBuilder.weightText(row),
-            ReportBuilder.bmiText(row),
-        )
+        val values =
+            arrayOf(
+                if (periodLabel != null) {
+                    periodLabel + " " + TimeUtils.formatTime(row.measuredAt)
+                } else {
+                    TimeUtils.formatTime(row.measuredAt)
+                },
+                ReportBuilder.systolicText(row),
+                ReportBuilder.diastolicText(row),
+                ReportBuilder.pulseText(row),
+                ReportBuilder.weightText(row),
+                ReportBuilder.bmiText(row),
+            )
         values.forEachIndexed { index, value ->
             canvas.drawText(
                 value,
@@ -613,14 +658,19 @@ object ReportRenderer {
         return (if (next < COL_X.size) COL_X[next] else 1032.0f) - COL_X[index]
     }
 
-    private fun drawFooter(canvas: Canvas, style: ReportStyle, top: Float) {
+    private fun drawFooter(
+        canvas: Canvas,
+        style: ReportStyle,
+        top: Float,
+    ) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = COLOR_INK_WEAK
         paint.textSize = style.smallSize - 4.0f
-        val lines = listOf(
-            "本报告由「血压体重记录」App 本地生成，数据仅来自本机记录。",
-            "指标解读仅供参考，不能替代医生的诊断与治疗。",
-        )
+        val lines =
+            listOf(
+                "本报告由「血压体重记录」App 本地生成，数据仅来自本机记录。",
+                "指标解读仅供参考，不能替代医生的诊断与治疗。",
+            )
         var baseline = top + paint.textSize
         for (line in lines) {
             canvas.drawText(line, PADDING, baseline, paint)

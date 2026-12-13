@@ -54,14 +54,16 @@ fun LlmSettingsScreen(
     var messageIsError by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -74,10 +76,11 @@ fun LlmSettingsScreen(
             )
         }
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp),
         ) {
             Text(
                 text = "配置一个 OpenAI 兼容的大模型接口，用于两件事：① 把一段文字解析成多条历史记录；② 用一句话快速填写当天数据。模型不参与任何健康解读。",
@@ -87,9 +90,10 @@ fun LlmSettingsScreen(
             Spacer(Modifier.height(14.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -119,11 +123,12 @@ fun LlmSettingsScreen(
                                 Text(if (keyVisible) "隐藏" else "显示")
                             }
                         },
-                        visualTransformation = if (keyVisible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
+                        visualTransformation =
+                            if (keyVisible) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                     )
@@ -140,45 +145,48 @@ fun LlmSettingsScreen(
                         Text(
                             text = message!!,
                             modifier = Modifier.padding(top = 10.dp),
-                            color = if (messageIsError) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
+                            color =
+                                if (messageIsError) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    val saveAction = remember(store, onSaved) {
-                        {
-                            val config = LlmConfig(baseUrl = baseUrl, apiKey = apiKey, model = model)
-                            if (config.baseUrl.isBlank()) {
-                                messageIsError = true
-                                message = "请填写接口地址"
-                            } else if (config.apiKey.isBlank()) {
-                                messageIsError = true
-                                message = "请填写 API Key"
-                            } else if (config.model.isBlank()) {
-                                messageIsError = true
-                                message = "请填写模型名称"
-                            } else {
-                                store.save(config)
+                    val saveAction =
+                        remember(store, onSaved) {
+                            {
+                                val config = LlmConfig(baseUrl = baseUrl, apiKey = apiKey, model = model)
+                                if (config.baseUrl.isBlank()) {
+                                    messageIsError = true
+                                    message = "请填写接口地址"
+                                } else if (config.apiKey.isBlank()) {
+                                    messageIsError = true
+                                    message = "请填写 API Key"
+                                } else if (config.model.isBlank()) {
+                                    messageIsError = true
+                                    message = "请填写模型名称"
+                                } else {
+                                    store.save(config)
+                                    messageIsError = false
+                                    message = "已保存"
+                                    onSaved()
+                                }
+                            }
+                        }
+                    val clearAction =
+                        remember(store, onSaved) {
+                            {
+                                store.clear()
+                                baseUrl = ""
+                                apiKey = ""
+                                model = ""
                                 messageIsError = false
-                                message = "已保存"
+                                message = "已清除配置"
                                 onSaved()
                             }
                         }
-                    }
-                    val clearAction = remember(store, onSaved) {
-                        {
-                            store.clear()
-                            baseUrl = ""
-                            apiKey = ""
-                            model = ""
-                            messageIsError = false
-                            message = "已清除配置"
-                            onSaved()
-                        }
-                    }
                     Spacer(Modifier.height(14.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -199,9 +207,10 @@ fun LlmSettingsScreen(
             Spacer(Modifier.height(14.dp))
             if (!llmConfig.isComplete) {
                 Text(
-                    text = "当前生效配置：" + llmConfig.chatCompletionsUrl() +
-                        "\n模型：" + llmConfig.model +
-                        "\n密钥：" + llmConfig.maskedKey(),
+                    text =
+                        "当前生效配置：" + llmConfig.chatCompletionsUrl() +
+                            "\n模型：" + llmConfig.model +
+                            "\n密钥：" + llmConfig.maskedKey(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -209,9 +218,10 @@ fun LlmSettingsScreen(
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -222,10 +232,11 @@ fun LlmSettingsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "• 配置与密钥仅保存在本机应用私有目录。\n" +
-                            "• 调用时只会把你本次输入的文本发给上面这个地址，不会发送你的历史记录或身高姓名。\n" +
-                            "• 不配置或清除配置后，应用完全不联网。\n" +
-                            "• 解析结果必须经你确认后才写入数据库，模型不具备直接写库能力。",
+                        text =
+                            "• 配置与密钥仅保存在本机应用私有目录。\n" +
+                                "• 调用时只会把你本次输入的文本发给上面这个地址，不会发送你的历史记录或身高姓名。\n" +
+                                "• 不配置或清除配置后，应用完全不联网。\n" +
+                                "• 解析结果必须经你确认后才写入数据库，模型不具备直接写库能力。",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )

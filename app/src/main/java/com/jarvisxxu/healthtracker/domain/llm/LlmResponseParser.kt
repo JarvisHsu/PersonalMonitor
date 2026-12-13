@@ -2,14 +2,14 @@ package com.jarvisxxu.healthtracker.domain.llm
 
 import com.jarvisxxu.healthtracker.domain.TimeUtils
 import com.jarvisxxu.healthtracker.domain.VitalsValidator
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * 模型返回的一条指标记录。`invalidReason` 非空或 `duplicate` 为真时不可直接入库。
@@ -29,9 +29,13 @@ data class ParsedRecord(
 }
 
 sealed interface ParseResult {
-    data class Success(val records: List<ParsedRecord>) : ParseResult
+    data class Success(
+        val records: List<ParsedRecord>,
+    ) : ParseResult
 
-    data class Failure(val message: String) : ParseResult
+    data class Failure(
+        val message: String,
+    ) : ParseResult
 }
 
 /**
@@ -50,38 +54,47 @@ object LlmResponseParser {
 
     private val TIME_KEYS = listOf("datetime", "measuredAt", "measured_at", "time", "date", "时间", "日期")
 
-    private val DATE_TIME_FORMATS = listOf(
-        "yyyy-MM-dd'T'HH:mm:ss",
-        "yyyy-MM-dd'T'HH:mm",
-        "yyyy-MM-dd HH:mm:ss",
-        "yyyy-MM-dd HH:mm",
-        "yyyy/MM/dd HH:mm:ss",
-        "yyyy/MM/dd HH:mm",
-        "yyyy.MM.dd HH:mm",
-        "yyyy-MM-dd",
-        "yyyy/MM/dd",
-        "yyyy.MM.dd",
-        "yyyyMMdd",
-    )
+    private val DATE_TIME_FORMATS =
+        listOf(
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm",
+            "yyyy/MM/dd HH:mm:ss",
+            "yyyy/MM/dd HH:mm",
+            "yyyy.MM.dd HH:mm",
+            "yyyy-MM-dd",
+            "yyyy/MM/dd",
+            "yyyy.MM.dd",
+            "yyyyMMdd",
+        )
 
-    private val CHINESE_DATE = Regex(
-        "(?:(\\d{4})\\s*年)?\\s*(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*[日号]?\\s*(?:(\\d{1,2})\\s*[:：点时]\\s*(\\d{1,2})?\\s*分?)?",
-    )
+    private val CHINESE_DATE =
+        Regex(
+            "(?:(\\d{4})\\s*年)?\\s*(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*[日号]?\\s*(?:(\\d{1,2})\\s*[:：点时]\\s*(\\d{1,2})?\\s*分?)?",
+        )
 
-    private val SHORT_DATE = Regex(
-        "(\\d{1,2})\\s*[-/]\\s*(\\d{1,2})\\s*(?:(\\d{1,2})\\s*[:：]\\s*(\\d{1,2}))?",
-    )
+    private val SHORT_DATE =
+        Regex(
+            "(\\d{1,2})\\s*[-/]\\s*(\\d{1,2})\\s*(?:(\\d{1,2})\\s*[:：]\\s*(\\d{1,2}))?",
+        )
 
-    fun parse(content: String, now: Long = System.currentTimeMillis()): ParseResult {
+    fun parse(
+        content: String,
+        now: Long = System.currentTimeMillis(),
+    ): ParseResult {
         if (content.isBlank()) {
             return ParseResult.Failure("模型返回内容为空")
         }
-        val jsonText = extractJsonObject(content)
-            ?: return ParseResult.Failure("模型返回格式无法识别，请重试或更换模型")
-        val root = runCatching { JSONObject(jsonText) }.getOrNull()
-            ?: return ParseResult.Failure("模型返回格式无法识别，请重试或更换模型")
-        val array = findRecordArray(root)
-            ?: return ParseResult.Failure("模型返回结果中没有找到记录列表")
+        val jsonText =
+            extractJsonObject(content)
+                ?: return ParseResult.Failure("模型返回格式无法识别，请重试或更换模型")
+        val root =
+            runCatching { JSONObject(jsonText) }.getOrNull()
+                ?: return ParseResult.Failure("模型返回格式无法识别，请重试或更换模型")
+        val array =
+            findRecordArray(root)
+                ?: return ParseResult.Failure("模型返回结果中没有找到记录列表")
         val records = ArrayList<ParsedRecord>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index)
@@ -114,7 +127,10 @@ object LlmResponseParser {
         return null
     }
 
-    private fun parseItem(item: JSONObject, now: Long): ParsedRecord {
+    private fun parseItem(
+        item: JSONObject,
+        now: Long,
+    ): ParsedRecord {
         var rawTime: String? = null
         for (key in TIME_KEYS) {
             if (item.has(key) && !item.isNull(key)) {
@@ -130,20 +146,23 @@ object LlmResponseParser {
         val diastolicRaw = numberFrom(item, DIASTOLIC_KEYS)?.let { Math.round(it).toInt() }
         val pulse = numberFrom(item, PULSE_KEYS)?.let { Math.round(it).toInt() }
         val weightKg = numberFrom(item, WEIGHT_KEYS)
-        val swapped = systolicRaw != null &&
-            diastolicRaw != null &&
-            systolicRaw < diastolicRaw &&
-            VitalsValidator.validate(diastolicRaw, systolicRaw, pulse, weightKg) is VitalsValidator.Result.Ok
+        val swapped =
+            systolicRaw != null &&
+                diastolicRaw != null &&
+                systolicRaw < diastolicRaw &&
+                VitalsValidator.validate(diastolicRaw, systolicRaw, pulse, weightKg) is VitalsValidator.Result.Ok
         val systolic = if (swapped) diastolicRaw else systolicRaw
         val diastolic = if (swapped) systolicRaw else diastolicRaw
-        val invalidReason = when {
-            rawTime.isNullOrBlank() -> "缺少日期时间"
-            measuredAt == null -> "日期时间无法识别：$rawTime"
-            else -> when (val result = VitalsValidator.validate(systolic, diastolic, pulse, weightKg)) {
-                is VitalsValidator.Result.Error -> result.message
-                is VitalsValidator.Result.Ok -> null
+        val invalidReason =
+            when {
+                rawTime.isNullOrBlank() -> "缺少日期时间"
+                measuredAt == null -> "日期时间无法识别：$rawTime"
+                else ->
+                    when (val result = VitalsValidator.validate(systolic, diastolic, pulse, weightKg)) {
+                        is VitalsValidator.Result.Error -> result.message
+                        is VitalsValidator.Result.Ok -> null
+                    }
             }
-        }
         return ParsedRecord(
             measuredAt = measuredAt,
             systolic = systolic,
@@ -155,17 +174,21 @@ object LlmResponseParser {
         )
     }
 
-    private fun numberFrom(item: JSONObject, keys: List<String>): Double? {
+    private fun numberFrom(
+        item: JSONObject,
+        keys: List<String>,
+    ): Double? {
         for (key in keys) {
             if (!item.has(key) || item.isNull(key)) {
                 continue
             }
             val raw = item.opt(key)
-            val value = when (raw) {
-                is Number -> raw.toDouble()
-                is String -> raw.trim().filter { it.isDigit() || it == '.' || it == '-' }.toDoubleOrNull()
-                else -> null
-            }
+            val value =
+                when (raw) {
+                    is Number -> raw.toDouble()
+                    is String -> raw.trim().filter { it.isDigit() || it == '.' || it == '-' }.toDoubleOrNull()
+                    else -> null
+                }
             if (value != null && !value.isNaN()) {
                 return value
             }
@@ -173,7 +196,10 @@ object LlmResponseParser {
         return null
     }
 
-    fun parseDateTime(raw: String?, now: Long): Long? {
+    fun parseDateTime(
+        raw: String?,
+        now: Long,
+    ): Long? {
         if (raw.isNullOrBlank()) {
             return null
         }

@@ -13,12 +13,17 @@ class HealthRepository(
     val allRecords: Flow<List<VitalsRecordEntity>> = recordDao.observeAll()
     val latestRecord: Flow<VitalsRecordEntity?> = recordDao.observeLatest()
 
-    fun recordsBetween(from: Long, to: Long): Flow<List<VitalsRecordEntity>> =
-        recordDao.observeRange(from, to)
+    fun recordsBetween(
+        from: Long,
+        to: Long,
+    ): Flow<List<VitalsRecordEntity>> = recordDao.observeRange(from, to)
 
     suspend fun getProfile(): ProfileEntity? = profileDao.get()
 
-    suspend fun saveProfile(name: String, heightCm: Double) {
+    suspend fun saveProfile(
+        name: String,
+        heightCm: Double,
+    ) {
         profileDao.upsert(ProfileEntity(ProfileEntity.SINGLETON_ID, name, heightCm))
     }
 

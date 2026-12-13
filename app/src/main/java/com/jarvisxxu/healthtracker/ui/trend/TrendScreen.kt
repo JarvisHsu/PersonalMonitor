@@ -69,22 +69,26 @@ fun TrendScreen(
     var sampleMode by remember { mutableStateOf(SampleMode.DAILY) }
     val sortedRecords = remember(allRecords) { allRecords.sortedBy { it.measuredAt } }
     val startMillis = remember(range) { range.startMillis() }
-    val rangeRecords = remember(sortedRecords, startMillis) {
-        sortedRecords.filter { it.measuredAt >= startMillis }
-    }
-    val samples = remember(sampleMode, rangeRecords) {
-        sampleMode.grouping?.let { DailyAggregator.aggregate(rangeRecords, it) } ?: rangeRecords
-    }
+    val rangeRecords =
+        remember(sortedRecords, startMillis) {
+            sortedRecords.filter { it.measuredAt >= startMillis }
+        }
+    val samples =
+        remember(sampleMode, rangeRecords) {
+            sampleMode.grouping?.let { DailyAggregator.aggregate(rangeRecords, it) } ?: rangeRecords
+        }
     val dark = isSystemInDarkTheme()
-    val chartBundle = remember(metric, samples, dark) {
-        buildChartBundle(metric, samples, dark)
-    }
+    val chartBundle =
+        remember(metric, samples, dark) {
+            buildChartBundle(metric, samples, dark)
+        }
     val notes = remember(samples) { TrendAnalyzer.analyzeRecords(samples) }
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
     ) {
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,9 +149,10 @@ fun TrendScreen(
         Spacer(Modifier.height(12.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         ) {
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)) {
@@ -179,13 +184,14 @@ fun TrendScreen(
                 if (metric == ChartMetric.ALL && chartBundle.totalPoints > 0) {
                     SmallMultiplesChart(series = chartBundle.series)
                 } else if (chartBundle.totalPoints < 2) {
-                    val emptyText = if (allRecords.isEmpty()) {
-                        "还没有记录，先去「记录」页填一条"
-                    } else if (chartBundle.totalPoints == 0) {
-                        "所选范围内没有" + metric.label + "数据"
-                    } else {
-                        "数据不足 2 条，无法绘制趋势"
-                    }
+                    val emptyText =
+                        if (allRecords.isEmpty()) {
+                            "还没有记录，先去「记录」页填一条"
+                        } else if (chartBundle.totalPoints == 0) {
+                            "所选范围内没有" + metric.label + "数据"
+                        } else {
+                            "数据不足 2 条，无法绘制趋势"
+                        }
                     VitalsLineChart(
                         series = emptyList(),
                         referenceLines = emptyList(),
@@ -240,9 +246,10 @@ fun TrendScreen(
 private fun StatsSection(bundle: ChartBundle) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -253,9 +260,10 @@ private fun StatsSection(bundle: ChartBundle) {
                 style = MaterialTheme.typography.titleSmall,
             )
             Spacer(Modifier.height(8.dp))
-            val rows = bundle.series.mapNotNull { series ->
-                StatsCalculator.of(series.points.map { it.value })?.let { series to it }
-            }
+            val rows =
+                bundle.series.mapNotNull { series ->
+                    StatsCalculator.of(series.points.map { it.value })?.let { series to it }
+                }
             if (rows.isEmpty()) {
                 Text(
                     text = "当前范围内没有该指标数据",
@@ -278,7 +286,10 @@ private fun StatsSection(bundle: ChartBundle) {
 }
 
 @Composable
-private fun StatsRow(series: ChartSeries, stats: IntervalStats) {
+private fun StatsRow(
+    series: ChartSeries,
+    stats: IntervalStats,
+) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -300,9 +311,10 @@ private fun StatsRow(series: ChartSeries, stats: IntervalStats) {
             )
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             StatItem("平均", HealthRules.formatOneDecimal(stats.average), series.unit)
@@ -313,7 +325,11 @@ private fun StatsRow(series: ChartSeries, stats: IntervalStats) {
 }
 
 @Composable
-private fun StatItem(label: String, value: String, unit: String) {
+private fun StatItem(
+    label: String,
+    value: String,
+    unit: String,
+) {
     Column {
         Text(
             text = label,
@@ -341,9 +357,10 @@ private fun StatItem(label: String, value: String, unit: String) {
 private fun TrendSection(notes: List<TrendNote>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -362,17 +379,19 @@ private fun TrendSection(notes: List<TrendNote>) {
                 )
             } else {
                 notes.forEach { note ->
-                    val (color, marker) = when (note.direction) {
-                        TrendDirection.RISING -> SeverityDanger to "↑"
-                        TrendDirection.FALLING -> SeverityAttention to "↓"
-                        TrendDirection.STABLE -> SeverityNormal to "→"
-                        TrendDirection.INSUFFICIENT ->
-                            MaterialTheme.colorScheme.onSurfaceVariant to "·"
-                    }
+                    val (color, marker) =
+                        when (note.direction) {
+                            TrendDirection.RISING -> SeverityDanger to "↑"
+                            TrendDirection.FALLING -> SeverityAttention to "↓"
+                            TrendDirection.STABLE -> SeverityNormal to "→"
+                            TrendDirection.INSUFFICIENT ->
+                                MaterialTheme.colorScheme.onSurfaceVariant to "·"
+                        }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
                         Text(
@@ -395,6 +414,9 @@ private fun TrendSection(notes: List<TrendNote>) {
 }
 
 @Composable
-private fun ChipLabel(text: String, fontSize: TextUnit = TextUnit.Unspecified) {
+private fun ChipLabel(
+    text: String,
+    fontSize: TextUnit = TextUnit.Unspecified,
+) {
     Text(text = text, fontSize = fontSize)
 }

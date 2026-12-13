@@ -84,11 +84,12 @@ fun RecordDetailDialog(
                 TextButton(onClick = onEdit) {
                     Text("修改")
                 }
-                val copyAction = remember(clipboardManager, record) {
-                    {
-                        clipboardManager.setText(AnnotatedString(RecordShareText.single(record)))
+                val copyAction =
+                    remember(clipboardManager, record) {
+                        {
+                            clipboardManager.setText(AnnotatedString(RecordShareText.single(record)))
+                        }
                     }
-                }
                 TextButton(onClick = copyAction) {
                     Text("复制")
                 }
@@ -116,9 +117,10 @@ private fun MetricGrid(record: VitalsRecordEntity) {
             }
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -133,7 +135,11 @@ private fun MetricGrid(record: VitalsRecordEntity) {
 }
 
 @Composable
-private fun MetricItem(label: String, value: String, unit: String) {
+private fun MetricItem(
+    label: String,
+    value: String,
+    unit: String,
+) {
     Column(horizontalAlignment = Alignment.Start) {
         Text(
             text = label,

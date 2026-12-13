@@ -23,6 +23,5 @@ data class VitalsRecordEntity(
     @ColumnInfo(name = "period_tag") val periodTag: String? = null,
 ) {
     /** 至少填了血压 / 脉搏 / 体重中的一项才算有效记录。 */
-    fun hasAnyValue(): Boolean =
-        systolic != null || diastolic != null || pulse != null || weightKg != null
+    fun hasAnyValue(): Boolean = systolic != null || diastolic != null || pulse != null || weightKg != null
 }

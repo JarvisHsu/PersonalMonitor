@@ -3,13 +3,18 @@ package com.jarvisxxu.healthtracker.domain
 import com.jarvisxxu.healthtracker.data.VitalsRecordEntity
 
 object DailyAggregator {
-    enum class Grouping(val label: String) {
+    enum class Grouping(
+        val label: String,
+    ) {
         DAY("按天"),
         WEEK("按周"),
         MONTH("按月"),
     }
 
-    fun aggregate(records: List<VitalsRecordEntity>, grouping: Grouping = Grouping.DAY): List<VitalsRecordEntity> {
+    fun aggregate(
+        records: List<VitalsRecordEntity>,
+        grouping: Grouping = Grouping.DAY,
+    ): List<VitalsRecordEntity> {
         if (records.isEmpty()) {
             return emptyList()
         }
@@ -17,7 +22,10 @@ object DailyAggregator {
         return grouped.toSortedMap().map { pickRepresentative(it.value) }
     }
 
-    fun groupKey(epochMillis: Long, grouping: Grouping): String {
+    fun groupKey(
+        epochMillis: Long,
+        grouping: Grouping,
+    ): String {
         val date = TimeUtils.toLocalDateTime(epochMillis).toLocalDate()
         return when (grouping) {
             Grouping.DAY -> date.toString()
@@ -33,7 +41,7 @@ object DailyAggregator {
             return withSystolic.maxWithOrNull(
                 compareBy<VitalsRecordEntity> { it.systolic }
                     .thenBy { it.diastolic }
-                    .thenBy { it.measuredAt }
+                    .thenBy { it.measuredAt },
             )!!
         }
         return dayRecords.maxByOrNull { it.measuredAt }!!
