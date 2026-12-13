@@ -1,9 +1,15 @@
 package com.personalmonitor.healthtracker.ui.record
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -22,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +61,9 @@ class RecordScreenTest {
     private lateinit var llmStore: LlmConfigStore
     private var trendOpened = 0
 
+    /** 记录软键盘 hide() 的调用次数，替代真实 IME（Robolectric 里没有可观察的软键盘）。 */
+    private val keyboard = RecordingKeyboardController()
+
     private val profile = ProfileEntity(name = "李雷", heightCm = 175.0)
 
     @Before
@@ -80,16 +90,18 @@ class RecordScreenTest {
         trendOpened = 0
         compose.setContent {
             PersonalMonitorTheme {
-                RecordScreen(
-                    repository = repository,
-                    profile = profile,
-                    llmStore = llmStore,
-                    llmConfigured = llmConfigured,
-                    onOpenHistory = {},
-                    onOpenImport = {},
-                    onOpenLlmSettings = {},
-                    onOpenTrend = { trendOpened++ },
-                )
+                CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                    RecordScreen(
+                        repository = repository,
+                        profile = profile,
+                        llmStore = llmStore,
+                        llmConfigured = llmConfigured,
+                        onOpenHistory = {},
+                        onOpenImport = {},
+                        onOpenLlmSettings = {},
+                        onOpenTrend = { trendOpened++ },
+                    )
+                }
             }
         }
     }
@@ -109,6 +121,15 @@ class RecordScreenTest {
             diastolic = 80,
             createdAt = measuredAt,
         )
+
+    /** 当前屏幕上所有「已保存 …」提示的文本。 */
+    private fun saveMessages(): List<String> =
+        compose
+            .onAllNodesWithText("已保存", substring = true)
+            .fetchSemanticsNodes()
+            .mapNotNull { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+            }
 
     @Test
     fun `顶部问候语包含档案里的名字`() {
@@ -188,6 +209,54 @@ class RecordScreenTest {
     }
 
     @Test
+    fun `保存成功后收起软键盘`() {
+        setRecordScreen()
+
+        compose.onNodeWithText("高压").performTextInput("120")
+        compose.onNodeWithText("保存记录").performClick()
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            keyboard.hideCount == 1 && saveMessages().isNotEmpty()
+        }
+        assertEquals(1, keyboard.hideCount)
+        compose.onNodeWithText("已保存", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `当天保存的提示只有时刻`() {
+        setRecordScreen()
+
+        compose.onNodeWithText("高压").performTextInput("120")
+        compose.onNodeWithText("低压").performTextInput("80")
+        compose.onNodeWithText("保存记录").performClick()
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            saveMessages().any { TODAY_MESSAGE.matches(it) }
+        }
+        assertTrue(saveMessages().any { TODAY_MESSAGE.matches(it) })
+    }
+
+    @Test
+    fun `补录到前天时保存提示带月日`() {
+        setRecordScreen()
+
+        compose.onNodeWithContentDescription("选择测量时间").performClick()
+        compose.onNodeWithText("前天").performClick()
+        compose.onNodeWithText("确定").performClick()
+        // 表单上的测量时间标签也换成统一用词「前天」
+        compose.onNodeWithText("前天", substring = true).assertIsDisplayed()
+
+        compose.onNodeWithText("高压").performTextInput("120")
+        compose.onNodeWithText("低压").performTextInput("80")
+        compose.onNodeWithText("保存记录").performClick()
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            saveMessages().any { BACKFILL_MESSAGE.matches(it) }
+        }
+        assertTrue(saveMessages().any { BACKFILL_MESSAGE.matches(it) })
+    }
+
+    @Test
     fun `越界高压保存时报错且不入库`() {
         setRecordScreen()
 
@@ -245,5 +314,22 @@ class RecordScreenTest {
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
+
+        /** 当天保存只写时刻（issue #19 第 2 项）。 */
+        val TODAY_MESSAGE = Regex("""已保存 \d{2}:\d{2} · 高压 120 · 低压 80""")
+
+        /** 补录到其他日期时提示必须带月-日，例如「已保存 12-12 21:00 · …」。 */
+        val BACKFILL_MESSAGE = Regex("""已保存 \d{2}-\d{2} \d{2}:\d{2} · 高压 120 · 低压 80""")
+    }
+}
+
+/** 只关心 hide() 次数的软键盘替身：Robolectric 里没有可观察的 IME。 */
+private class RecordingKeyboardController : SoftwareKeyboardController {
+    var hideCount = 0
+
+    override fun show() = Unit
+
+    override fun hide() {
+        hideCount++
     }
 }

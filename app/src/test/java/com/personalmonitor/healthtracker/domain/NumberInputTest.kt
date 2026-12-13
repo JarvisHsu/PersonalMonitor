@@ -1,6 +1,8 @@
 package com.personalmonitor.healthtracker.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -37,8 +39,33 @@ class NumberInputTest {
     }
 
     @Test
-    fun `不允许小数时小数点被过滤`() {
-        assertEquals("725", NumberInput.sanitize("72.5", allowDecimal = false))
+    fun `整数字段遇到小数点时只保留整数部分`() {
+        // issue #19：旧行为是把小数点删掉留下 "725"，120.5 变成 1205 再报越界，用户看不懂
+        assertEquals("72", NumberInput.sanitize("72.5", allowDecimal = false))
+    }
+
+    @Test
+    fun `整数字段的小数输入被标记拒绝`() {
+        val result = NumberInput.sanitizeDetailed("120.5", allowDecimal = false)
+
+        assertEquals("120", result.text)
+        assertTrue(result.decimalRejected)
+    }
+
+    @Test
+    fun `合法整数输入不会被标记拒绝`() {
+        val result = NumberInput.sanitizeDetailed("120", allowDecimal = false)
+
+        assertEquals("120", result.text)
+        assertFalse(result.decimalRejected)
+    }
+
+    @Test
+    fun `体重字段的一位小数原样保留且不标记拒绝`() {
+        val result = NumberInput.sanitizeDetailed("70.5", allowDecimal = true)
+
+        assertEquals("70.5", result.text)
+        assertFalse(result.decimalRejected)
     }
 
     @Test
@@ -57,8 +84,8 @@ class NumberInputTest {
     }
 
     @Test
-    fun `全角句号在禁止小数时也过滤`() {
-        assertEquals("725", NumberInput.sanitize("72。5", allowDecimal = false))
+    fun `全角句号在禁止小数时也被当成小数点截断`() {
+        assertEquals("72", NumberInput.sanitize("72。5", allowDecimal = false))
     }
 
     @Test

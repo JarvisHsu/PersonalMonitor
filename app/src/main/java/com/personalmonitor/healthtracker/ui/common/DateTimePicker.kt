@@ -4,6 +4,8 @@ package com.personalmonitor.healthtracker.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,11 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.personalmonitor.healthtracker.domain.RelativeDayLabel
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MeasurementTimePicker(
     initialMillis: Long,
@@ -58,12 +62,16 @@ fun MeasurementTimePicker(
         title = { Text("测量时间") },
         text = {
             Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0 to "今天", 1 to "昨天", 2 to "前天").forEach { (value, label) ->
+                // 快捷档位与列表分组共用 RelativeDayLabel：今天 / 昨天 / 前天 / 大前天。
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (value in 0..3) {
                         FilterChip(
                             selected = daysAgoValue == value,
                             onClick = { daysAgo = value.toString() },
-                            label = { Text(label) },
+                            label = { Text(RelativeDayLabel.dayLabel(value)) },
                         )
                     }
                 }
@@ -173,37 +181,20 @@ fun MeasurementTimePicker(
     }
 }
 
+/**
+ * 记录时间标签：今天 / 昨天 / 前天 / 大前天 / N 天前 + 时刻，超过 30 天给完整日期。
+ *
+ * 用词统一由 [RelativeDayLabel] 决定，时间选择器与本函数不会再出现「2 天前」和「前天」并存。
+ */
 fun compactDate(
     epochMillis: Long,
     now: Long = System.currentTimeMillis(),
-): String {
-    val daysAgo = TimeUtils.daysAgoOf(epochMillis, now)
-    val time = TimeUtils.formatTime(epochMillis)
-    if (daysAgo == 0) {
-        return "今天 $time"
-    }
-    if (daysAgo == 1) {
-        return "昨天 $time"
-    }
-    if (daysAgo >= 2 && daysAgo < 31) {
-        return "$daysAgo 天前 $time"
-    }
-    return TimeUtils.formatFull(epochMillis)
-}
+): String = RelativeDayLabel.dateTimeLabel(epochMillis, now)
 
+/**
+ * 列表按天分组的标题：今天 / 昨天 / 前天 / 大前天 / N 天前，超过 30 天给具体日期。
+ */
 fun groupDateTitle(
     epochMillis: Long,
     now: Long = System.currentTimeMillis(),
-): String {
-    val daysAgo = TimeUtils.daysAgoOf(epochMillis, now)
-    if (daysAgo == 0) {
-        return "今天"
-    }
-    if (daysAgo == 1) {
-        return "昨天"
-    }
-    if (daysAgo >= 2 && daysAgo < 31) {
-        return "$daysAgo 天前"
-    }
-    return TimeUtils.formatDate(epochMillis)
-}
+): String = RelativeDayLabel.dateLabel(epochMillis, now)

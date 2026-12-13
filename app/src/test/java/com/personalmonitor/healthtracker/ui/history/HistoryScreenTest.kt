@@ -89,6 +89,15 @@ class HistoryScreenTest {
             LocalDateTime.of(LocalDate.now(), LocalTime.of(hour, minute)),
         )
 
+    private fun daysAgoAt(
+        days: Long,
+        hour: Int,
+        minute: Int,
+    ): Long =
+        TimeUtils.toEpochMillis(
+            LocalDateTime.of(LocalDate.now().minusDays(days), LocalTime.of(hour, minute)),
+        )
+
     private fun record(measuredAt: Long): VitalsRecordEntity =
         VitalsRecordEntity(
             measuredAt = measuredAt,
@@ -125,6 +134,25 @@ class HistoryScreenTest {
         }
         compose.onNodeWithText("今天").assertIsDisplayed()
         compose.onNodeWithText("2020-01-02").assertIsDisplayed()
+    }
+
+    @Test
+    fun `前天与大前天的分组标题使用统一用词`() {
+        runBlocking {
+            recordDao.insert(record(daysAgoAt(2, 9, 7)))
+            recordDao.insert(record(daysAgoAt(3, 21, 30)))
+        }
+
+        setHistoryScreen()
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodesWithText("大前天").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("前天").assertIsDisplayed()
+        compose.onNodeWithText("大前天").assertIsDisplayed()
+        // 旧实现这里会显示「2 天前」「3 天前」，与时间选择器的「前天」对不上
+        compose.onNodeWithText("2 天前").assertDoesNotExist()
+        compose.onNodeWithText("3 天前").assertDoesNotExist()
     }
 
     @Test
