@@ -98,6 +98,8 @@ app/src/main/java/com/jarvisxxu/healthtracker/
 
 如果你要基于它继续开发，建议先跑一遍真机冒烟：记录 → 趋势 → 导出 → 备份恢复 → 大模型导入。
 
+已知问题与待决策项（含每条的影响与建议改法）见 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。
+
 ## License
 
 Apache License 2.0，见 [LICENSE](LICENSE)。
