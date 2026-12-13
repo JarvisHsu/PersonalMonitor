@@ -52,6 +52,7 @@ class RecordScreenTest {
     private lateinit var repository: HealthRepository
     private lateinit var recordDao: VitalsRecordDao
     private lateinit var llmStore: LlmConfigStore
+    private var trendOpened = 0
 
     private val profile = ProfileEntity(name = "李雷", heightCm = 175.0)
 
@@ -76,6 +77,7 @@ class RecordScreenTest {
     }
 
     private fun setRecordScreen(llmConfigured: Boolean = false) {
+        trendOpened = 0
         compose.setContent {
             PersonalMonitorTheme {
                 RecordScreen(
@@ -86,6 +88,7 @@ class RecordScreenTest {
                     onOpenHistory = {},
                     onOpenImport = {},
                     onOpenLlmSettings = {},
+                    onOpenTrend = { trendOpened++ },
                 )
             }
         }
@@ -165,6 +168,23 @@ class RecordScreenTest {
         val saved = runBlocking { recordDao.observeAll().first().single() }
         assertEquals(120, saved.systolic)
         assertEquals(80, saved.diastolic)
+    }
+
+    @Test
+    fun `保存成功后提示去趋势页并可点击跳转`() {
+        setRecordScreen()
+
+        compose.onNodeWithText("高压").performTextInput("120")
+        compose.onNodeWithText("低压").performTextInput("80")
+        compose.onNodeWithText("保存记录").performClick()
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodesWithText("去趋势页看看 →").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("去趋势页看看 →").assertIsDisplayed()
+        compose.onNodeWithText("去趋势页看看 →").performClick()
+        compose.waitUntil(TIMEOUT_MILLIS) { trendOpened == 1 }
+        assertEquals(1, trendOpened)
     }
 
     @Test

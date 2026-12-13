@@ -165,6 +165,7 @@ private fun MainTabs(
                                 onOpenHistory = { subPage = SubPage.HISTORY },
                                 onOpenImport = { subPage = SubPage.LLM_IMPORT },
                                 onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
+                                onOpenTrend = { tab = Tab.TREND },
                                 modifier = Modifier.padding(padding),
                             )
 

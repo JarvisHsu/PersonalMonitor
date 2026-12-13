@@ -5,6 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.personalmonitor.healthtracker.data.HealthDatabase
@@ -67,6 +70,30 @@ class AppRootSmokeTest {
         }
 
         compose.onNodeWithText("先认识一下").assertIsDisplayed()
+    }
+
+    @Test
+    fun `保存档案后直接落在记录页`() {
+        compose.setContent {
+            PersonalMonitorTheme {
+                AppRoot(repository)
+            }
+        }
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodesWithText("先认识一下").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("名字").performTextInput("Tester")
+        compose.onNodeWithText("身高").performTextInput("175")
+        compose.onNodeWithText("开始使用").performScrollTo().performClick()
+
+        // 首次设置完成后默认 tab 是「记录」：问候语与保存表单都在首屏。
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.onAllNodesWithText("Tester，今天感觉怎么样？").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Tester，今天感觉怎么样？").assertIsDisplayed()
+        compose.onNodeWithText("保存记录").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("先认识一下").assertDoesNotExist()
     }
 
     private companion object {

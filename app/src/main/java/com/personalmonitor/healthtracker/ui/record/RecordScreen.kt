@@ -71,6 +71,7 @@ fun RecordScreen(
     onOpenHistory: () -> Unit,
     onOpenImport: () -> Unit,
     onOpenLlmSettings: () -> Unit,
+    onOpenTrend: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -113,7 +114,8 @@ fun RecordScreen(
 
     LaunchedEffect(saveMessage) {
         if (saveMessage != null) {
-            delay(2600)
+            // 保存提示上带「去趋势页看看」操作，停留 4 秒，避免还没点到就消失。
+            delay(4000)
             saveMessage = null
         }
     }
@@ -289,6 +291,9 @@ fun RecordScreen(
         saveMessage?.let { message ->
             UndoBar(
                 message = message,
+                // 首次记录后的轻提示：不弹窗、不改布局，点一下就能去看趋势。
+                actionLabel = "去趋势页看看 →",
+                onAction = onOpenTrend,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

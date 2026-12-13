@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 fun UndoBar(
     message: String,
     onUndo: (() -> Unit)? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Card(
@@ -45,6 +47,16 @@ fun UndoBar(
                         text = "撤销",
                         color = MaterialTheme.colorScheme.inversePrimary,
                         style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+            if (actionLabel != null && onAction != null) {
+                TextButton(onClick = onAction) {
+                    Text(
+                        text = actionLabel,
+                        color = MaterialTheme.colorScheme.inversePrimary,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
                     )
                 }
             }
