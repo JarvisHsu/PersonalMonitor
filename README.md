@@ -58,6 +58,16 @@ scripts/verify.ps1               # Windows
 scripts/verify.sh                # macOS / Linux
 ```
 
+真机/模拟器冒烟（需要可用的 hypervisor，Windows 上要先启用 Windows Hypervisor Platform 并重启一次）：
+
+```powershell
+scripts\smoke-emulator.ps1       # 启动 AVD → 装 debug 包 → 按无障碍树点控件 → 截图到 docs\screenshots
+scripts\smoke-emulator.ps1 -KeepRunning   # 跑完不关模拟器
+```
+
+脚本用 `uiautomator dump` 按文本定位控件，不依赖硬编码坐标；截图文件名是
+`01-setup.png` / `02-record.png` / `03-trend.png` / `04-me.png`。
+
 测试分三层：
 
 | 层 | 位置 | 说明 |

@@ -1,4 +1,4 @@
-# 本地一键校验（Windows）：静态检查 → 单元测试 → 打包。
+﻿# 本地一键校验（Windows）：静态检查 → 单元测试 → 打包。
 # 用法：powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
