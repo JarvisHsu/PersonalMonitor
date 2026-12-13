@@ -1,5 +1,8 @@
 package com.personalmonitor.healthtracker.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,6 +36,8 @@ import com.personalmonitor.healthtracker.ui.export.ExportScreen
 import com.personalmonitor.healthtracker.ui.history.HistoryScreen
 import com.personalmonitor.healthtracker.ui.llm.LlmImportScreen
 import com.personalmonitor.healthtracker.ui.llm.LlmSettingsScreen
+import com.personalmonitor.healthtracker.ui.me.IssueKind
+import com.personalmonitor.healthtracker.ui.me.IssueLinks
 import com.personalmonitor.healthtracker.ui.me.MeScreen
 import com.personalmonitor.healthtracker.ui.record.RecordScreen
 import com.personalmonitor.healthtracker.ui.setup.SetupScreen
@@ -177,10 +182,19 @@ private fun MainTabs(
                                 onOpenExport = { subPage = SubPage.EXPORT },
                                 onOpenBackup = { subPage = SubPage.BACKUP },
                                 onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
+                                onOpenIssue = { kind -> openIssue(context, kind) },
                                 modifier = Modifier.padding(padding),
                             )
                     }
                 }
             }
     }
+}
+
+/** 打开系统浏览器到 GitHub Issue 新建页；Composable 只持有回调，方便测试。 */
+private fun openIssue(
+    context: Context,
+    kind: IssueKind,
+) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(IssueLinks.newIssueUrl(kind))))
 }
