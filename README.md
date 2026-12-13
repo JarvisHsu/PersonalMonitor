@@ -90,6 +90,8 @@ app/src/main/java/com/jarvisxxu/healthtracker/
 
 分层与关键流程（保存、趋势、报告、备份、大模型）详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
+新人上手、改功能的动线、测试约定与发布流程见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+
 ## 数据与隐私
 
 - 所有记录只在应用私有目录的 `health.db` 里；卸载即清除。备份文件由你手动导出到你选的位置。
