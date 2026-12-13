@@ -6,11 +6,11 @@
 
 ## 下载安装
 
-最新版本：[`releases/PersonalMonitor-v1.8.1.apk`](releases/PersonalMonitor-v1.8.1.apk)（约 8 MB，Android 8.0 及以上）。
+最新版本：[1.8.2](https://github.com/JarvisHsu/PersonalMonitor/releases/latest)（约 8 MB，Android 8.0 及以上）。
 
 本应用未上架应用商店，安装时系统会提示「未知来源」，按提示允许安装即可。
 
-从旧版本升级：旧版包名与新版不同，不能覆盖安装，**请先在旧版里导出备份，装好新版后再导入**。
+从旧版本升级：1.8.1 可以直接覆盖安装；更早的版本包名不同，不能覆盖，**请先在旧版里导出备份，装好新版后再导入**。
 
 ## 截图
 
@@ -18,6 +18,10 @@
   <img src="docs/screenshots/01-setup.png" width="240" alt="首次设置">
   <img src="docs/screenshots/02-record.png" width="240" alt="记录">
   <img src="docs/screenshots/03-trend.png" width="240" alt="趋势">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/fix-trend-landscape-after.png" width="860" alt="横屏趋势图">
 </p>
 
 ## 能做什么
