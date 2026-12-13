@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint 路 Test 路 Build
+    name: Lint / Test / Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
