@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
+import com.personalmonitor.healthtracker.domain.MeasurementPeriod
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
 import org.junit.Assert.assertEquals
@@ -30,7 +31,7 @@ class RecordDetailDialogTest {
 
     private val fixedTime = TimeUtils.toEpochMillis(LocalDateTime.of(2026, 6, 15, 10, 30))
 
-    private fun record(): VitalsRecordEntity =
+    private fun record(periodTag: String? = null): VitalsRecordEntity =
         VitalsRecordEntity(
             id = 7,
             measuredAt = fixedTime,
@@ -39,7 +40,22 @@ class RecordDetailDialogTest {
             pulse = 72,
             weightKg = 70.0,
             createdAt = fixedTime,
+            periodTag = periodTag,
         )
+
+    private fun render(record: VitalsRecordEntity) {
+        compose.setContent {
+            PersonalMonitorTheme {
+                RecordDetailDialog(
+                    record = record,
+                    heightCm = 175.0,
+                    onDismiss = {},
+                    onEdit = {},
+                    onDelete = {},
+                )
+            }
+        }
+    }
 
     @Test
     fun `展示记录时间与指标`() {
@@ -61,6 +77,22 @@ class RecordDetailDialogTest {
         // 脉搏与体重在「指标网格」和「解读块」里都会出现，用 onAllNodes 取第一个判断可见
         compose.onAllNodesWithText("脉搏").onFirst().assertIsDisplayed()
         compose.onAllNodesWithText("体重").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun `带时段标签的记录在时间下方显示标签`() {
+        render(record(periodTag = MeasurementPeriod.WAKE.name))
+
+        compose.onNodeWithText("这次记录", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("睡醒").assertIsDisplayed()
+    }
+
+    @Test
+    fun `未设置时段时不显示空占位`() {
+        render(record())
+
+        compose.onNodeWithText("这次记录", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("睡醒").assertDoesNotExist()
     }
 
     @Test

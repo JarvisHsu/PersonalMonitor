@@ -47,6 +47,25 @@ class UndoBarTest {
     }
 
     @Test
+    fun `自定义操作按钮显示并可点击回调`() {
+        var acted = 0
+        compose.setContent {
+            PersonalMonitorTheme {
+                UndoBar(
+                    message = "已保存 10:30 · 高压 120 · 低压 80",
+                    actionLabel = "去趋势页看看 →",
+                    onAction = { acted++ },
+                )
+            }
+        }
+
+        compose.onNodeWithText("去趋势页看看 →").assertIsDisplayed().performClick()
+
+        assertEquals(1, acted)
+        compose.onNodeWithText("撤销").assertDoesNotExist()
+    }
+
+    @Test
     fun `onUndo 为空时只展示文案不显示撤销按钮`() {
         compose.setContent {
             PersonalMonitorTheme {

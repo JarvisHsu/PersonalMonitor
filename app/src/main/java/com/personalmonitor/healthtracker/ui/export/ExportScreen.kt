@@ -279,7 +279,7 @@ fun ExportScreen(
                             if (startDate.isAfter(endDate)) {
                                 "开始日期不能晚于结束日期"
                             } else {
-                                "该区间共 " + report.recordCount + " 条记录，覆盖 " + report.dayGroups.size + " 天"
+                                "该区间共 " + report.recordCount + " 条记录，覆盖 " + report.daySpan + " 天"
                             },
                         color =
                             if (startDate.isAfter(endDate)) {

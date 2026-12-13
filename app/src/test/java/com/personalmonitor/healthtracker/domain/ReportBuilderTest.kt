@@ -39,6 +39,85 @@ class ReportBuilderTest {
             createdAt = measuredAt,
         )
 
+    private fun report(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        records: List<VitalsRecordEntity> = emptyList(),
+    ): ReportData =
+        ReportBuilder.build(
+            profile = profile,
+            records = records,
+            startMillis = TimeUtils.toEpochMillis(start),
+            endMillis = TimeUtils.toEpochMillis(end),
+            now = TimeUtils.toEpochMillis(end),
+        )
+
+    @Test
+    fun `跨月区间按含首尾自然日算 7 天`() {
+        val report =
+            report(
+                start = LocalDateTime.of(2026, 1, 28, 0, 0),
+                end = LocalDateTime.of(2026, 2, 3, 23, 59),
+            )
+
+        assertEquals(7, report.daySpan)
+        assertEquals(0, report.dayCount)
+    }
+
+    @Test
+    fun `跨年区间按含首尾自然日算 7 天`() {
+        val report =
+            report(
+                start = LocalDateTime.of(2025, 12, 29, 0, 0),
+                end = LocalDateTime.of(2026, 1, 4, 23, 59),
+            )
+
+        assertEquals(7, report.daySpan)
+    }
+
+    @Test
+    fun `单日区间包含开始与结束同一天时算 1 天`() {
+        val fullDay =
+            report(
+                start = LocalDateTime.of(2026, 6, 15, 0, 0),
+                end = LocalDateTime.of(2026, 6, 15, 23, 59),
+            )
+        val sameInstant =
+            report(
+                start = LocalDateTime.of(2026, 6, 15, 12, 0),
+                end = LocalDateTime.of(2026, 6, 15, 12, 0),
+            )
+
+        assertEquals(1, fullDay.daySpan)
+        assertEquals(1, sameInstant.daySpan)
+    }
+
+    @Test
+    fun `近 7 天里只有 6 天有记录时区间天数仍是 7`() {
+        // 12-08 ~ 12-13 每天一条，12-07 空着：区间天数 7，有记录天数 6。
+        val records =
+            (8..13).map { day ->
+                record(
+                    TimeUtils.toEpochMillis(LocalDateTime.of(2026, 12, day, 8, 0)),
+                    systolic = 120,
+                    diastolic = 80,
+                    pulse = 70,
+                    weightKg = 70.0,
+                )
+            }
+        val report =
+            report(
+                start = LocalDateTime.of(2026, 12, 7, 0, 0),
+                end = LocalDateTime.of(2026, 12, 13, 23, 59),
+                records = records,
+            )
+
+        assertEquals(6, report.recordCount)
+        assertEquals(6, report.dayGroups.size)
+        assertEquals(6, report.dayCount)
+        assertEquals(7, report.daySpan)
+    }
+
     @Test
     fun `报告图表的按天数据保留只有体重的记录`() {
         val records =

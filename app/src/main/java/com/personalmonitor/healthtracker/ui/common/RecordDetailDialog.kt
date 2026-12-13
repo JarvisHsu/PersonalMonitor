@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
 import com.personalmonitor.healthtracker.domain.HealthRules
+import com.personalmonitor.healthtracker.domain.MeasurementPeriod
 import com.personalmonitor.healthtracker.domain.RecordShareText
 import com.personalmonitor.healthtracker.domain.TimeUtils
 
@@ -34,6 +35,7 @@ fun RecordDetailDialog(
     onDelete: () -> Unit,
 ) {
     val insights = remember(record, heightCm) { HealthRules.analyze(record, heightCm) }
+    val periodLabel = MeasurementPeriod.labelOf(record.periodTag)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -44,6 +46,14 @@ fun RecordDetailDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
+                // 与列表、分享文案保持一致：有设置时段才显示，没有就不占位。
+                if (periodLabel != null) {
+                    Text(
+                        text = periodLabel,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         },
         text = {

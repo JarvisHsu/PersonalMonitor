@@ -6,13 +6,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,9 +26,9 @@ import org.robolectric.annotation.Config
 /**
  * 横屏全屏（`ChartFullscreenActivity`）里小多图的布局回归测试。
  *
- * 回归背景：每行固定 82dp + 标题行，4 行需要约 412dp，而手机横屏去掉顶栏后只剩约 286dp；
- * 父 Column 按顺序测量，第 4 行（体重）被压成 0 高度整列消失，第 3 行（脉搏）也被压扁。
- * 测试用固定高度的容器模拟横屏可用高度，断言四个指标行都能画出来、脉搏至少留有最小图表高度。
+ * 回归背景：4 个子图按可用高度均分后每行绘图带只剩约 20dp，折线被压平。
+ * 现在每个子图固定 120dp 绘图带、整块纵向滚动；横屏一屏看不到 4 行是预期的，
+ * 关键验收是「每行绘图带 ≥ 100dp」和「能滚到最后一行」。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -49,7 +53,8 @@ class SmallMultiplesChartTest {
         )
     }
 
-    private fun render(availableHeightDp: Int) {
+    /** 用固定 286dp 容器模拟手机横屏去掉顶栏后的可用高度。 */
+    private fun render(availableHeightDp: Int = 286) {
         compose.setContent {
             PersonalMonitorTheme {
                 Box(
@@ -61,7 +66,7 @@ class SmallMultiplesChartTest {
                     SmallMultiplesChart(
                         series = series(),
                         modifier = Modifier.fillMaxSize(),
-                        rowHeight = 82,
+                        rowHeight = 120,
                     )
                 }
             }
@@ -69,18 +74,34 @@ class SmallMultiplesChartTest {
     }
 
     @Test
-    fun `横屏可用高度下四个指标行都在屏幕内`() {
-        render(286)
-
-        listOf("高压", "低压", "脉搏", "体重").forEach { name ->
-            compose.onNodeWithText(name).assertIsDisplayed()
-        }
+    fun `全屏行高常量不低于 100dp 验收线`() {
+        // 纯常量断言，不依赖渲染：布局参数一旦被调回旧的均分逻辑这里先红。
+        assertTrue(FULLSCREEN_CHART_ROW_HEIGHT_DP >= 100)
     }
 
     @Test
-    fun `较矮的窗口里脉搏行不会被压成一条线`() {
-        render(240)
+    fun `每个子图绘图带高度至少 100dp`() {
+        render()
 
-        compose.onNodeWithTag("chart-canvas-脉搏").assertHeightIsAtLeast(24.dp)
+        compose.onNodeWithTag("chart-canvas-高压").assertHeightIsAtLeast(100.dp)
+        compose.onNodeWithTag("chart-canvas-脉搏").assertHeightIsAtLeast(100.dp)
+    }
+
+    @Test
+    fun `容器可纵向滚动并能滚到最后一个子图`() {
+        render()
+
+        compose.onNodeWithTag("chart-scroll").assert(hasScrollAction())
+        compose.onNodeWithTag("chart-canvas-体重").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("chart-canvas-体重").assertHeightIsAtLeast(100.dp)
+    }
+
+    @Test
+    fun `滚到底部后第一个子图移出视口`() {
+        render()
+
+        compose.onNodeWithTag("chart-canvas-高压").assertIsDisplayed()
+        compose.onNodeWithTag("chart-canvas-体重").performScrollTo()
+        compose.onNodeWithTag("chart-canvas-高压").assertIsNotDisplayed()
     }
 }
