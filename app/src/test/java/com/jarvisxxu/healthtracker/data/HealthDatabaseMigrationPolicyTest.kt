@@ -12,7 +12,6 @@ import org.junit.Test
  * 所以把它变成一条会红的测试，而不是靠人记住。
  */
 class HealthDatabaseMigrationPolicyTest {
-
     @Test
     fun `迁移链从 1 开始且首尾相接`() {
         assertTrue("至少要有一条迁移", HealthDatabase.MIGRATIONS.isNotEmpty())
@@ -20,7 +19,7 @@ class HealthDatabaseMigrationPolicyTest {
         var expectedStart = 1
         for (migration in HealthDatabase.MIGRATIONS) {
             assertEquals(
-                "迁移链断在 v$expectedStart 上：应为 ${expectedStart}→${expectedStart + 1}",
+                "迁移链断在 v$expectedStart 上：应为 $expectedStart→${expectedStart + 1}",
                 expectedStart,
                 migration.startVersion,
             )

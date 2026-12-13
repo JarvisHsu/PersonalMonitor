@@ -3,6 +3,8 @@ package com.jarvisxxu.healthtracker.ui.common
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,10 +51,13 @@ fun VitalsForm(
     modifier: Modifier = Modifier,
     errorMessage: String? = null,
     lastWeight: Double? = null,
+    // 时段 chips 超宽时是否换行展示：记录页开启（窄屏 + 大字号下也能全部看到），
+    // 修改记录弹窗空间有限，保持原来的单行横向滚动。
+    wrapPeriodChips: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         TimeRow(state.measuredAt, onPickTime)
-        PeriodRow(state.period) { onChange(state.copy(period = it)) }
+        PeriodRow(state.period, wrapPeriodChips) { onChange(state.copy(period = it)) }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -158,34 +163,63 @@ private fun TimeRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PeriodRow(
     selected: String?,
+    wrap: Boolean,
     onSelect: (String?) -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (period in MeasurementPeriod.entries) {
-            val isSelected = selected == period.name
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(if (isSelected) null else period.name) },
-                label = {
-                    Text(
-                        period.label,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                },
-                modifier = Modifier.padding(end = 6.dp),
-            )
+    if (wrap) {
+        // 320dp 宽 + 系统字号 1.5× 时一行放不下全部时段；换行展示，
+        // 避免原来横向滚动只能看到半个 chip（看不见也点不到）。
+        FlowRow(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            for (period in MeasurementPeriod.entries) {
+                PeriodChip(period, selected, onSelect)
+            }
+        }
+    } else {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (period in MeasurementPeriod.entries) {
+                PeriodChip(period, selected, onSelect, Modifier.padding(end = 6.dp))
+            }
         }
     }
+}
+
+@Composable
+private fun PeriodChip(
+    period: MeasurementPeriod,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isSelected = selected == period.name
+    FilterChip(
+        selected = isSelected,
+        onClick = { onSelect(if (isSelected) null else period.name) },
+        label = {
+            Text(
+                period.label,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable

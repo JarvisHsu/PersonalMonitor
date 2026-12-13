@@ -29,7 +29,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class HealthDatabaseUpgradeTest {
-
     private lateinit var context: Context
     private lateinit var dbFile: java.io.File
     private var room: HealthDatabase? = null
@@ -52,32 +51,36 @@ class HealthDatabaseUpgradeTest {
     private fun createV1DatabaseWithData() {
         val helper: SupportSQLiteOpenHelper =
             FrameworkSQLiteOpenHelperFactory().create(
-                SupportSQLiteOpenHelper.Configuration.builder(context)
+                SupportSQLiteOpenHelper.Configuration
+                    .builder(context)
                     .name(dbFile.absolutePath)
-                    .callback(object : SupportSQLiteOpenHelper.Callback(1) {
-                        override fun onCreate(db: SupportSQLiteDatabase) {
-                            db.execSQL(
-                                "CREATE TABLE IF NOT EXISTS `profile` (" +
-                                    "`id` INTEGER NOT NULL, `name` TEXT NOT NULL, " +
-                                    "`height_cm` REAL NOT NULL, PRIMARY KEY(`id`))",
-                            )
-                            db.execSQL(
-                                "CREATE TABLE IF NOT EXISTS `vitals_record` (" +
-                                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                                    "`measured_at` INTEGER NOT NULL, `systolic` INTEGER, " +
-                                    "`diastolic` INTEGER, `pulse` INTEGER, `weight_kg` REAL, " +
-                                    "`created_at` INTEGER NOT NULL)",
-                            )
-                            db.execSQL("CREATE INDEX IF NOT EXISTS `index_vitals_record_measured_at` ON `vitals_record` (`measured_at`)")
-                        }
+                    .callback(
+                        object : SupportSQLiteOpenHelper.Callback(1) {
+                            override fun onCreate(db: SupportSQLiteDatabase) {
+                                db.execSQL(
+                                    "CREATE TABLE IF NOT EXISTS `profile` (" +
+                                        "`id` INTEGER NOT NULL, `name` TEXT NOT NULL, " +
+                                        "`height_cm` REAL NOT NULL, PRIMARY KEY(`id`))",
+                                )
+                                db.execSQL(
+                                    "CREATE TABLE IF NOT EXISTS `vitals_record` (" +
+                                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                                        "`measured_at` INTEGER NOT NULL, `systolic` INTEGER, " +
+                                        "`diastolic` INTEGER, `pulse` INTEGER, `weight_kg` REAL, " +
+                                        "`created_at` INTEGER NOT NULL)",
+                                )
+                                db.execSQL(
+                                    "CREATE INDEX IF NOT EXISTS `index_vitals_record_measured_at` ON `vitals_record` (`measured_at`)",
+                                )
+                            }
 
-                        override fun onUpgrade(
-                            db: SupportSQLiteDatabase,
-                            oldVersion: Int,
-                            newVersion: Int,
-                        ) = Unit
-                    })
-                    .build(),
+                            override fun onUpgrade(
+                                db: SupportSQLiteDatabase,
+                                oldVersion: Int,
+                                newVersion: Int,
+                            ) = Unit
+                        },
+                    ).build(),
             )
         val db = helper.writableDatabase
         db.execSQL("INSERT INTO profile (id, name, height_cm) VALUES (1, '张三', 175.0)")
@@ -90,7 +93,8 @@ class HealthDatabaseUpgradeTest {
     }
 
     private fun openCurrentVersion(): HealthDatabase =
-        Room.databaseBuilder(context, HealthDatabase::class.java, dbFile.absolutePath)
+        Room
+            .databaseBuilder(context, HealthDatabase::class.java, dbFile.absolutePath)
             .addMigrations(HealthDatabase.MIGRATION_1_2)
             .allowMainThreadQueries()
             .setQueryExecutor { it.run() }

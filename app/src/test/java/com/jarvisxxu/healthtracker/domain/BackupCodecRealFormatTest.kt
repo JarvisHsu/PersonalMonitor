@@ -15,7 +15,6 @@ import org.junit.Test
  * 这里立刻会红。
  */
 class BackupCodecRealFormatTest {
-
     /** 与真机导出一致的结构：null 指标/时段直接省略键，periodTag 存枚举名。 */
     private val realFormatFixture =
         """

@@ -3,6 +3,7 @@ package com.jarvisxxu.healthtracker.ui.record
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -131,12 +134,7 @@ fun RecordScreen(
                     .padding(horizontal = 16.dp),
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                profile.name + "，今天感觉怎么样？",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            GreetingText(text = profile.name + "，今天感觉怎么样？")
             Text(
                 "只有想填的项才需要填，留空即可。补录历史改一下测量时间。",
                 modifier = Modifier.padding(top = 4.dp),
@@ -159,6 +157,7 @@ fun RecordScreen(
                         onPickTime = { showTimePicker = true },
                         errorMessage = error,
                         lastWeight = lastWeight,
+                        wrapPeriodChips = true,
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Button(
@@ -282,6 +281,8 @@ fun RecordScreen(
                     }
                 }
             }
+            // 底部导航栏与系统手势条的留白由 AppRoot 的 Scaffold innerPadding 提供，
+            // 这里只给滚动内容收尾，不要再叠加 navigationBars padding，否则会出现双份留白。
             Spacer(modifier = Modifier.height(28.dp))
         }
 
@@ -394,5 +395,41 @@ fun RecordScreen(
                 },
             )
         }
+    }
+}
+
+/**
+ * 顶部问候语：按实际可用宽度从 titleLarge 起逐级降档，挑第一个能单行放下的字号。
+ *
+ * 320dp 宽 + 系统字号 1.5× 时，titleLarge 会把「样？」挤到第二行；降一档字号后整句仍是一行。
+ * 字号全部取自 [MaterialTheme.typography]，不硬编码 sp；超长名字最多两行并省略兜底。
+ */
+@Composable
+private fun GreetingText(text: String) {
+    val measurer = rememberTextMeasurer()
+    val typography = MaterialTheme.typography
+    BoxWithConstraints {
+        // 页面在 verticalScroll 里，宽度有界：直接拿约束宽度（px）和量出来的整行宽度比
+        val availableWidth = constraints.maxWidth
+        val style =
+            remember(text, availableWidth, typography.titleLarge, typography.titleMedium, typography.titleSmall) {
+                listOf(typography.titleLarge, typography.titleMedium, typography.titleSmall)
+                    .firstOrNull { candidate ->
+                        measurer
+                            .measure(
+                                text = text,
+                                style = candidate,
+                                softWrap = false,
+                            ).size.width <= availableWidth
+                    } ?: typography.titleSmall
+            }
+        Text(
+            text = text,
+            style = style,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

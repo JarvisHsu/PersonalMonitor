@@ -29,23 +29,24 @@ abstract class HealthDatabase : RoomDatabase() {
         @Volatile
         private var instance: HealthDatabase? = null
 
-        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE vitals_record ADD COLUMN period_tag TEXT")
+        val MIGRATION_1_2: Migration =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE vitals_record ADD COLUMN period_tag TEXT")
+                }
             }
-        }
 
         /** 全部迁移，按版本递增排列；`get()` 与策略测试都以它为准。 */
         val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
 
         fun get(context: Context): HealthDatabase =
             instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    HealthDatabase::class.java,
-                    DB_NAME,
-                )
-                    .addMigrations(*MIGRATIONS)
+                instance ?: Room
+                    .databaseBuilder(
+                        context.applicationContext,
+                        HealthDatabase::class.java,
+                        DB_NAME,
+                    ).addMigrations(*MIGRATIONS)
                     .build()
                     .also { instance = it }
             }
