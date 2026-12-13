@@ -9,7 +9,10 @@ app/src/main/java/com/personalmonitor/healthtracker/
 │   ├── ProfileEntity.kt         个人档案（单行表）
 │   ├── VitalsRecordEntity.kt    体征记录
 │   ├── HealthDao.kt             ProfileDao + VitalsRecordDao
-│   ├── HealthDatabase.kt        Room 数据库 v2 + MIGRATION_1_2
+│   ├── HealthDatabase.kt        Room 数据库 v2 + MIGRATION_1_2，打开前做升级快照
+│   ├── DatabaseSnapshotManager.kt 升级前快照 / 保留 3 份 / 失败回滚
+│   ├── DatabaseIntegrityVerifier.kt 迁移后逐值校验
+│   ├── DatabaseStartup.kt      启动闸门：快照 → 迁移 → 校验 → 失败回滚
 │   ├── HealthRepository.kt      Flow/suspend 统一出口
 │   └── LlmConfigStore.kt        大模型配置（SharedPreferences，不入库不进备份）
 ├── domain/                      纯 Kotlin，无 Android 依赖
