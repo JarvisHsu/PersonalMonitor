@@ -1,5 +1,8 @@
 package com.personalmonitor.healthtracker.domain
 
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
 data class LabelPlacement(
     val draw: Boolean,
     val layer: Int,
@@ -41,6 +44,9 @@ private fun isClear(
 object LabelLayout {
     const val MAX_LAYERS = 3
 
+    /** 点数不超过这个值时全部标注；超过后按画布宽度抽稀。 */
+    const val DENSE_ALL_THRESHOLD = 15
+
     fun plan(
         slots: List<LabelSlot>,
         minGap: Float = 6.0f,
@@ -69,6 +75,64 @@ object LabelLayout {
             }
         }
         return placements
+    }
+
+    /**
+     * 单指标大图的数值标签：按画布宽度决定密度，再交给 [plan] 分层避让。
+     *
+     * 旧实现固定「宽度 >700px 最多 14 个」，30 个点也只剩 10 个候选，再被分层
+     * 规则丢掉一部分。这里改成：
+     * 1. 用实测标签宽度算一行最多放得下几个（[plotWidth] / (宽 + [minGap])）；
+     * 2. 总点数 ≤ [DENSE_ALL_THRESHOLD] 时全部保留，否则按容量抽稀（至少 8 个）；
+     * 3. 多个序列平分名额，避免血压高低压两组标签互相挤占；
+     * 4. 最后仍用 [plan] 保证同一层的标签矩形互不重叠。
+     */
+    fun planDense(
+        slots: List<LabelSlot>,
+        plotWidth: Float,
+        minGap: Float = 6.0f,
+    ): List<LabelPlacement> {
+        val hidden = MutableList(slots.size) { LabelPlacement(false, 0) }
+        if (slots.isEmpty() || plotWidth <= 0f) {
+            return hidden
+        }
+        val averageWidth =
+            slots
+                .map { it.width }
+                .average()
+                .toFloat()
+                .coerceAtLeast(1.0f)
+        val capacity = ((plotWidth + minGap) / (averageWidth + minGap)).toInt().coerceAtLeast(1)
+        val targetTotal =
+            if (slots.size <= DENSE_ALL_THRESHOLD) {
+                slots.size
+            } else {
+                maxOf(8, capacity).coerceAtMost(slots.size)
+            }
+        val groups = slots.indices.groupBy { slots[it].seriesIndex }
+        val perSeries = (targetTotal / groups.size.coerceAtLeast(1)).coerceAtLeast(1)
+        val selected = ArrayList<Int>(targetTotal)
+        groups.values.forEach { indices ->
+            if (indices.size <= perSeries) {
+                selected.addAll(indices)
+            } else {
+                val step = (indices.size - 1).toDouble() / (perSeries - 1).coerceAtLeast(1)
+                var lastIndex = -1
+                for (slot in 0 until perSeries) {
+                    val position = (slot * step).roundToInt().coerceIn(0, indices.lastIndex)
+                    val index = indices[position]
+                    if (index != lastIndex) {
+                        selected.add(index)
+                        lastIndex = index
+                    }
+                }
+            }
+        }
+        val selectedPlacements = plan(selected.map { slots[it] }, minGap)
+        selected.forEachIndexed { position, index ->
+            hidden[index] = selectedPlacements[position]
+        }
+        return hidden
     }
 
     /**
