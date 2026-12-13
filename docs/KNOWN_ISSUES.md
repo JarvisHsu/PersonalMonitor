@@ -141,6 +141,35 @@
     现状：过滤只保留数字与小数点，不限制个数；`toDoubleOrNull()` 失败统一提示「请填写身高」。
     影响：用户输入 `175..5` 时不知道是格式问题。
 
+### 大模型导入与趋势页
+
+25. **`LlmImportScreen` 没有任何注入点，成功路径无法单测**
+    现状：`doParse` 内部硬编码 `LlmClient(config)`，用默认 `UrlConnectionTransport`；页面不接收 transport/client 工厂。
+    影响：解析成功、失败、取消三条主路径都没法测，只能测「未配置」「空文本」两个不触网分支。
+    建议：给页面加一个 `transport: HttpTransport = UrlConnectionTransport()` 参数（`LlmClient` 本来就有这个参数）。
+
+26. **「取消解析」被当成错误展示**
+    现状：`cancelParse()` 把「已取消本次解析」写进 `error`，用红色 error 样式渲染。
+    影响：取消是正常操作，却看起来像失败。
+    建议：独立的中性状态，或用不同样式。
+
+27. **进页面不预检模型配置**
+    现状：未配置的用户也能看到完整可操作的导入界面；必须先粘贴文本、点解析、再走一次 IO 才看到「请先在设置中完成大模型配置」，且提示没有跳转到配置页的入口。
+
+28. **趋势页把血压上限当图表高度**
+    现状：`VitalsLineChart(height = VitalsValidator.SYSTOLIC_MAX)`（260 是 mmHg 上限）。
+    影响：以后调整血压校验范围会莫名改变图表高度。
+    建议：换成独立的布局常量（如 `CHART_HEIGHT_DP`）。
+
+29. **同屏两个「全部」chip**
+    现状：`ChartMetric.ALL` 与 `TimeRange.ALL` 的 label 都是「全部」。
+    影响：用户与无障碍都难区分，测试只能按出现次数断言。
+    建议：改为「全部指标」「全部时间」。
+
+30. **趋势页的时间范围是首次组合时的快照**
+    现状：`remember(range) { range.startMillis() }` 把 `System.currentTimeMillis()` 固化。
+    影响：页面停留跨零点后「近 7 天」不会滚动。
+
 ---
 
 ## 已修复（附回归测试）
