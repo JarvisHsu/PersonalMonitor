@@ -104,6 +104,8 @@ app/src/main/java/com/jarvisxxu/healthtracker/
 
 新人上手、改功能的动线、测试约定与发布流程见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
 
+后续演进（Repository 接口、Clock 注入、云同步扩展点）与功能建议见 [docs/ARCHITECTURE-PROPOSAL.md](docs/ARCHITECTURE-PROPOSAL.md)。
+
 ## 数据与隐私
 
 - 所有记录只在应用私有目录的 `health.db` 里；卸载即清除。备份文件由你手动导出到你选的位置。
