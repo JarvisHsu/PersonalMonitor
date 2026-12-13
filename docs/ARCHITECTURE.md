@@ -18,7 +18,7 @@ app/src/main/java/com/personalmonitor/healthtracker/
 │   ├── HealthRules.kt           血压/心率/BMI 分级与中文解读文案
 │   ├── VitalsValidator.kt       输入合法性校验
 │   ├── StatsCalculator.kt       区间统计
-│   ├── DailyAggregator.kt       按天/周/月聚合，挑代表值
+│   ├── DailyAggregator.kt       按天/周/月聚合，按指标合并代表值
 │   ├── ChartMath.kt             坐标轴 nice range、时间→像素
 │   ├── LabelLayout.kt           折线数值标签避让
 │   ├── TrendAnalyzer.kt         趋势方向与措辞

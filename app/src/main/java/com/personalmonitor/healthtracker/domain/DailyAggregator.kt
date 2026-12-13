@@ -11,6 +11,14 @@ object DailyAggregator {
         MONTH("按月"),
     }
 
+    /**
+     * 按 [grouping] 分桶，每桶产出一条记录。
+     *
+     * 代表值的口径：
+     * - 收缩压 / 舒张压沿用「桶内收缩压最高的一条」，保持原有的保守展示口径；
+     * - 脉搏、体重不再复用那条代表记录，而是分别取桶内**最晚一条有该指标**的记录，
+     *   否则「早上量血压、晚上称体重」时体重会被整条丢掉（趋势图里整个体重列消失）。
+     */
     fun aggregate(
         records: List<VitalsRecordEntity>,
         grouping: Grouping = Grouping.DAY,
@@ -19,7 +27,7 @@ object DailyAggregator {
             return emptyList()
         }
         val grouped = records.groupBy { groupKey(it.measuredAt, grouping) }
-        return grouped.toSortedMap().map { pickRepresentative(it.value) }
+        return grouped.toSortedMap().map { (_, bucket) -> mergeBucket(bucket) }
     }
 
     fun groupKey(
@@ -34,6 +42,10 @@ object DailyAggregator {
         }
     }
 
+    /**
+     * 收缩压 / 舒张压的代表记录：优先取收缩压最高（同级再比舒张压与测量时间）的一条；
+     * 整桶都没有收缩压时退化为最晚测量的一条。
+     */
     fun pickRepresentative(dayRecords: List<VitalsRecordEntity>): VitalsRecordEntity {
         require(dayRecords.isNotEmpty()) { "dayRecords 不能为空" }
         val withSystolic = dayRecords.filter { it.systolic != null }
@@ -45,5 +57,19 @@ object DailyAggregator {
             )!!
         }
         return dayRecords.maxByOrNull { it.measuredAt }!!
+    }
+
+    /**
+     * 把同一桶里分散在不同记录上的指标合并到一条记录上：血压取 [pickRepresentative]，
+     * 脉搏 / 体重各自取桶内最晚一条有该指标的记录。时间戳与时段标签沿用代表记录。
+     */
+    private fun mergeBucket(bucket: List<VitalsRecordEntity>): VitalsRecordEntity {
+        val representative = pickRepresentative(bucket)
+        val latestPulse = bucket.filter { it.pulse != null }.maxByOrNull { it.measuredAt }
+        val latestWeight = bucket.filter { it.weightKg != null }.maxByOrNull { it.measuredAt }
+        return representative.copy(
+            pulse = latestPulse?.pulse ?: representative.pulse,
+            weightKg = latestWeight?.weightKg ?: representative.weightKg,
+        )
     }
 }
