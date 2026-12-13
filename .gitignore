@@ -26,7 +26,13 @@ captures/
 *.keystore
 keystore.properties
 !debug.keystore
+# 仓库外的密钥目录（E:\Workspace\.keys），防止被误拷贝进来
+.keys/
+E:/Workspace/.keys/
 
 # Logs / temp
 *.log
 *.hprof
+
+# 发布产物：releases/ 下的 APK 要入库供用户直接下载，覆盖上面的 *.apk 规则
+!releases/*.apk

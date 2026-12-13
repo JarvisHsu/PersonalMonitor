@@ -1,7 +1,7 @@
 # 开发指南
 
 给要在这个仓库里改功能的人（包括未来的自己）。先说结论：**改代码前先看测试**，
-`app/src/test/` 里已经按层放了 390 个用例，每一层都有各自的写法。
+`app/src/test/` 里已经按层放了 412 个用例，每一层都有各自的写法。
 
 ## 一、改一个功能，动哪几个文件
 
@@ -77,6 +77,38 @@ CI（`.github/workflows/android.yml`）就是这三步 + 打 tag 时出 release 
 2. 打 tag：`git tag v1.9.0 && git push origin v1.9.0`
 3. CI 的 `release` job 会产出 `app-release-unsigned.apk`
 
-正式发布还需要签名：把 keystore 放进仓库 Secrets（`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` /
-`KEY_ALIAS` / `KEY_PASSWORD`），在 `app/build.gradle.kts` 里加 `signingConfigs`，
-再打开 workflow 末尾注释掉的发布步骤。**keystore 与密码不要进仓库。**
+正式发布走本地签名（见下一节），签名后的 APK 放进 `releases/` 供直接下载。CI 的自动签名还没开通：
+需要把 keystore 与密码放进仓库 Secrets（`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` /
+`KEY_PASSWORD`），再打开 workflow 末尾注释掉的发布步骤。
+
+### 签名与发版
+
+- **keystore 位置**：`E:\Workspace\.keys\personalmonitor.jks`（仓库外），alias `personalmonitor`，
+  RSA 4096，有效期 10,000 天（至 2054-04-30），证书主体 `CN=PersonalMonitor, O=PersonalMonitor, C=CN`。
+- **密码只写在仓库根目录的 `keystore.properties`**，该文件已被 `.gitignore` 排除；不要提交、不要贴进
+  issue / 日志 / 截图。`app/build.gradle.kts` 只读这个文件，没有硬编码任何密码。
+- **丢失即无法升级**：Android 只允许同签名的 APK 覆盖安装。keystore 或密码一旦丢失，已装用户只能
+  卸载重装（本机数据丢失），或者换包名重新发布。请另存到密码管理器或离线介质。
+- 出包（必须始终用同一把 keystore）：
+
+  ```powershell
+  # keystore.properties（不入库）
+  # storeFile=E:\\Workspace\\.keys\\personalmonitor.jks
+  # storePassword=…
+  # keyAlias=personalmonitor
+  # keyPassword=…
+  $env:JAVA_HOME='E:\Workspace\.tools\jdk17'
+  ./gradlew :app:assembleRelease
+  # 产物：app/build/outputs/apk/release/app-release.apk（已签名）
+  ```
+
+- 没有 `keystore.properties` 时构建照常，产出未签名的 `app-release-unsigned.apk`——CI 与新克隆的仓库走这条路。
+- 校验签名主体：
+
+  ```powershell
+  apksigner verify --print-certs app\build\outputs\apk\release\app-release.apk
+  # Signer #1 certificate DN: CN=PersonalMonitor, O=PersonalMonitor, C=CN
+  ```
+
+- 发布：复制为 `releases/PersonalMonitor-v<version>.apk`，在 `releases/README.md` 里更新版本、大小、
+  SHA-256（`certutil -hashfile <apk> SHA256`）与安装说明。

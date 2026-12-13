@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,18 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
 }
+
+// 发布签名材料放在仓库外（E:\Workspace\.keys），密码存在不入库的 keystore.properties 里。
+// 两者都不存在时（例如 CI、新克隆的仓库）照常构建，只是产出未签名的 release 包。
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties =
+    Properties().apply {
+        if (keystorePropertiesFile.exists()) {
+            keystorePropertiesFile.inputStream().use { load(it) }
+        }
+    }
+val releaseStoreFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+val hasReleaseSigning = keystorePropertiesFile.exists() && releaseStoreFile?.exists() == true
 
 android {
     namespace = "com.personalmonitor.healthtracker"
@@ -33,6 +47,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeType = "JKS"
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -45,6 +71,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // 没有签名材料时为 null，产出未签名的 release 包，构建不失败
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

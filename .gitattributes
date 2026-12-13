@@ -12,3 +12,5 @@
 *.webp binary
 *.keystore binary
 *.jks binary
+# releases/ 里入库的安装包不能被换行符处理
+*.apk binary

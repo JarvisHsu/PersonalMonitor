@@ -96,8 +96,13 @@ jadx 对两个文件反编译失败（`RecordScreenKt.RecordScreen`、部分超�
 
 截图在 `docs/screenshots/`（`01-setup` / `02-record` / `03-trend` / `04-me`），README 已引用。
 
-**未覆盖**的路径：导出图片/CSV（需要相册与 SAF 交互）、备份与恢复（SAF 选文件）、
-大模型导入（需要真实 API Key）。这三条由单元测试 + 代码审阅覆盖，未做端到端点击。
+**已补上**（2026-12-13）：导出图片、导出 CSV、备份导出三条系统路径由 `scripts/smoke-export-backup.ps1`
+在模拟器上自动点通——过 SAF 保存对话框后断言 `/sdcard/Pictures/PersonalMonitor/*.png`、
+`/sdcard/Download/*.csv`、`/sdcard/Download/*.json` 落盘，截图见 `07-export-saved.png` /
+`09-backup-exported.png`，全程录屏 `docs/e2e-export-backup.mp4`。
+
+**仍未做端到端点击**的只剩两条：备份**恢复**（SAF 选文件，靠 `BackupScreenTest` / `BackupCodecTest`
+等单测覆盖）、大模型导入（没有真实 API Key，只测了假 transport 下的成功 / 报错 / 取消）。
 
 顺带记录一个只在真跑时才会暴露的事实：`RecordRow` 的指标呈现顺序是「数值 → 单位 → 指标名」
 （屏幕上是 `120 高压 80 低压`），这与直觉相反但与被反编译的调用顺序一致，属原样保留。

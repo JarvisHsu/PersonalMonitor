@@ -23,6 +23,15 @@
 
 所有记录只存在本机；可选的大模型功能只把你粘贴的文字发给你自己配置的接口，健康分级全部在本地计算。
 
+## 下载安装
+
+签名好的安装包在 [`releases/PersonalMonitor-v1.8.1.apk`](releases/PersonalMonitor-v1.8.1.apk)（8.0 MB，
+要求 Android 8.0 / API 26 及以上）。下载后用手机打开安装即可。
+
+**本应用未上架任何应用商店，Android 会提示「未知来源」**——按提示允许当前浏览器/文件管理器
+「安装未知应用」，再返回继续安装。文件校验、SHA-256 与升级注意见
+[`releases/README.md`](releases/README.md)。
+
 ## 快速开始
 
 需要 JDK 17 与 Android SDK（compileSdk 36、build-tools 36.0.0），`local.properties` 里写 `sdk.dir` 或用 `ANDROID_HOME` 指向 SDK。
