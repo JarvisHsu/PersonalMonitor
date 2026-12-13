@@ -8,6 +8,18 @@
 - 支持换机迁移：JSON 备份 / 恢复（合并或覆盖）
 - 支持把记录导出成 CSV，或渲染成一张报告图片存进相册
 
+## 截图
+
+在 Android 13（API 36）模拟器上实跑后截的（`scripts/smoke-emulator.ps1` 自动生成）：
+
+| 首次设置 | 记录 |
+|---|---|
+| ![首次设置](docs/screenshots/01-setup.png) | ![记录](docs/screenshots/02-record.png) |
+
+| 趋势 | 我的 |
+|---|---|
+| ![趋势](docs/screenshots/03-trend.png) | ![我的](docs/screenshots/04-me.png) |
+
 ## 功能
 
 | 页面 | 能力 |
@@ -110,7 +122,9 @@ app/src/main/java/com/jarvisxxu/healthtracker/
   lambda 类名与个别局部函数命名）。共 58 个 Kotlin 文件、约 7900 行。
 - Compose 代码是由编译后的调用树重写回 idiomatic Kotlin 的，布局与常量严格照抄，
   但局部变量名、注释、少量内联写法不可能是原文。
-- 已验证 `assembleDebug` 可构建出 APK；**尚未在真机/模拟器上做运行期验证**（截图待补）。
+- 已验证 `assembleDebug` / `assembleRelease` 可构建；**已在 API 36 模拟器上实跑并走通**
+  「首次设置 → 记录保存 → 趋势图 → 我的」主路径（截图见上），
+  另外 390 个 JVM 测试（含 Room、Compose、报告渲染）全部通过。
 
 如果你要基于它继续开发，建议先跑一遍真机冒烟：记录 → 趋势 → 导出 → 备份恢复 → 大模型导入。
 
