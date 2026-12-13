@@ -1,5 +1,6 @@
 package com.personalmonitor.healthtracker.ui.common
 
+import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,18 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.MeasurementPeriod
@@ -232,10 +242,52 @@ private fun NumberField(
     decimal: Boolean = false,
 ) {
     val keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number
+    val context = LocalContext.current
+    // 输入框自己持有 TextFieldValue：小数点被拒时需要把文本显式回退，只靠 String 参数
+    // 在「值没有变化」时不会重置输入框内部缓冲，屏幕上仍会停在 1205。
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    // 小数点被拒时的当前值。数字键盘上「.」是一个独立按键：按完「120.」提示后，
+    // 用户紧接着敲的小数位（5）会被拼接成「1205」。这里记住被拒时的值，把紧随其后的
+    // 追加数字一并丢掉；删除、清空或换焦点后即解除，不影响重新输入（issue #19 第 3 项）。
+    var rejectedValue by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(value) {
+        if (fieldValue.text != value) {
+            fieldValue = TextFieldValue(value, TextRange(value.length))
+        }
+        if (rejectedValue != null && rejectedValue != value) {
+            rejectedValue = null
+        }
+    }
+
     OutlinedTextField(
-        value = value,
-        onValueChange = { onValueChange(NumberInput.sanitize(it, decimal)) },
-        modifier = modifier,
+        value = fieldValue,
+        onValueChange = { newValue ->
+            val blocked = rejectedValue
+            val appendedAfterReject =
+                blocked != null &&
+                    newValue.text.length > blocked.length &&
+                    newValue.text.startsWith(blocked)
+            if (appendedAfterReject) {
+                fieldValue = TextFieldValue(blocked, TextRange(blocked.length))
+            } else {
+                rejectedValue = null
+                val sanitized = NumberInput.sanitizeDetailed(newValue.text, decimal)
+                if (sanitized.decimalRejected) {
+                    // 血压/脉搏只收整数：小数点被拒后给一次轻提示，并把小数部分一起丢掉。
+                    rejectedValue = sanitized.text
+                    Toast.makeText(context, label + "仅支持整数", Toast.LENGTH_SHORT).show()
+                }
+                fieldValue =
+                    if (sanitized.text == newValue.text) {
+                        newValue
+                    } else {
+                        TextFieldValue(sanitized.text, TextRange(sanitized.text.length))
+                    }
+                onValueChange(sanitized.text)
+            }
+        },
+        modifier = modifier.onFocusChanged { if (!it.isFocused) rejectedValue = null },
         label = { Text(label) },
         suffix = {
             Text(
