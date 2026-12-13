@@ -137,6 +137,15 @@ class ChartMathTest {
         assertTrue(min < max)
     }
 
+    @Test
+    fun `computeRange 负常量不会得到反向区间`() {
+        // 回归：留白曾直接取 maxValue * 0.1，负常量时 min > max，图表会被压成一条中线
+        val (min, max) = ChartMath.computeRange(listOf(-4.0))
+        assertEquals(-4.4, min, 1.0E-9)
+        assertEquals(-3.6, max, 1.0E-9)
+        assertTrue(min < max)
+    }
+
     // ---- valueToRatio ----
 
     @Test

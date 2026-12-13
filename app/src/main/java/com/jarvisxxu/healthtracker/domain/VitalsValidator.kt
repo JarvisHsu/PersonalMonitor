@@ -36,7 +36,8 @@ object VitalsValidator {
         if (pulse != null && (pulse < PULSE_MIN || pulse > PULSE_MAX)) {
             return Result.Error("脉搏需在 30~220 次/分之间")
         }
-        if (weightKg != null && (weightKg < WEIGHT_MIN || weightKg > WEIGHT_MAX)) {
+        // NaN / Infinity 与上下界比较恒为 false，必须显式拦掉，否则会作为「合法体重」入库
+        if (weightKg != null && (!weightKg.isFinite() || weightKg < WEIGHT_MIN || weightKg > WEIGHT_MAX)) {
             return Result.Error("体重需在 20~300 kg 之间")
         }
         if (systolic != null && diastolic != null && systolic <= diastolic) {

@@ -99,6 +99,15 @@ class TimeUtilsTest {
         assertEquals(TimeUtils.daysAgoStart(1, early), TimeUtils.daysAgoStart(1, late))
     }
 
+    @Test
+    fun `daysAgoStart 传 0 或负数按今天处理`() {
+        // 回归：曾经用 days - 1，传 0 会变成「加一天」，返回未来时间
+        val now = millisOf(LocalDateTime.of(2026, 6, 15, 10, 30))
+        val today = TimeUtils.daysAgoStart(1, now)
+        assertEquals(today, TimeUtils.daysAgoStart(0, now))
+        assertEquals(today, TimeUtils.daysAgoStart(-3, now))
+    }
+
     // ---- combineDaysAgo ----
 
     @Test

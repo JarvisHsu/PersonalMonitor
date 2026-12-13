@@ -70,7 +70,8 @@ object ChartMath {
         if (span > 0.0) {
             pad = span * padRatio
         } else if (maxValue != 0.0) {
-            pad = maxValue * 0.1
+            // 常量序列没有跨度，按量级留白；取绝对值，否则负常量会得到 min > max 的反向区间
+            pad = abs(maxValue) * 0.1
         }
         return (minValue - pad) to (maxValue + pad)
     }

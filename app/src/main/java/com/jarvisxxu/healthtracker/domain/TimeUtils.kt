@@ -32,16 +32,22 @@ object TimeUtils {
 
     fun startOfDay(date: LocalDate): Long = date.atStartOfDay(zone).toInstant().toEpochMilli()
 
+    /**
+     * 「最近 [days] 天」窗口的起点（当天零点）。`days = 1` 就是今天零点。
+     *
+     * 传 0 或负数按 1 处理——否则 `days - 1` 会变成加天数，返回未来时间。
+     */
     fun daysAgoStart(
         days: Long,
         now: Long = System.currentTimeMillis(),
     ): Long {
+        val windowDays = days.coerceAtLeast(1L)
         val date =
             Instant
                 .ofEpochMilli(now)
                 .atZone(zone)
                 .toLocalDate()
-                .minusDays(days - 1)
+                .minusDays(windowDays - 1)
         return startOfDay(date)
     }
 

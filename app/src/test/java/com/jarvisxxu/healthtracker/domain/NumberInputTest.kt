@@ -89,10 +89,10 @@ class NumberInputTest {
     }
 
     @Test
-    fun `全角数字不会被转成半角`() {
-        // Char.isDigit() 对 Unicode 数字返回 true，这里把全角数字原样保留。
-        // 这类值 toIntOrNull 能解析成 123，但 toDoubleOrNull 返回 null（体重输入会失效）
-        assertEquals("１２３", NumberInput.sanitize("１２３", allowDecimal = false))
+    fun `全角数字归一化为半角`() {
+        // 中文输入法下很容易打出全角数字：不归一化时 toDoubleOrNull 会失败，体重输入直接失效
+        assertEquals("123", NumberInput.sanitize("１２３", allowDecimal = false))
+        assertEquals("72.5", NumberInput.sanitize("７２．５", allowDecimal = true))
     }
 
     @Test

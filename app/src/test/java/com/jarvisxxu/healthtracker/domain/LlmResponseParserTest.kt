@@ -114,6 +114,28 @@ class LlmResponseParserTest {
     }
 
     @Test
+    fun `日期与时刻拆成两个字段时拼装完整日期时间`() {
+        // 回归：time 键曾经排在 date 键前，模型拆字段时只拿到 "08:30" 而丢掉日期
+        val combined = """{"records":[{"date":"2026-03-04","time":"08:30","pulse":66}]}"""
+        assertEquals(localMillis(2026, 3, 4, 8, 30), recordsOf(parse(combined)).single().measuredAt)
+
+        // datetime 只给日期、time 给时刻，也要拼起来
+        val datetimeDateOnly = """{"records":[{"datetime":"2026-03-04","time":"08:30","pulse":66}]}"""
+        assertEquals(localMillis(2026, 3, 4, 8, 30), recordsOf(parse(datetimeDateOnly)).single().measuredAt)
+
+        // 只给日期按 08:00；只给时刻用 now 当天
+        val dateOnly = """{"records":[{"date":"2026-03-04","pulse":66}]}"""
+        assertEquals(localMillis(2026, 3, 4, 8, 0), recordsOf(parse(dateOnly)).single().measuredAt)
+
+        val timeOnly = """{"records":[{"time":"08:30","pulse":66}]}"""
+        assertEquals(localMillis(2026, 3, 5, 8, 30), recordsOf(parse(timeOnly)).single().measuredAt)
+
+        // time 字段本身是完整日期时间时不能拼成两个日期
+        val fullInClock = """{"records":[{"datetime":"2026-03-04T08:30","time":"09:00","pulse":66}]}"""
+        assertEquals(localMillis(2026, 3, 4, 8, 30), recordsOf(parse(fullInClock)).single().measuredAt)
+    }
+
+    @Test
     fun `数字字符串会去掉单位后再解析`() {
         val content =
             """
@@ -163,11 +185,11 @@ class LlmResponseParserTest {
 
     @Test
     fun `日期无法识别时把原始文本带进错误文案`() {
-        val content = """{"records":[{"datetime":"昨天 08:00","systolic":120,"diastolic":80}]}"""
+        val content = """{"records":[{"datetime":"下周","systolic":120,"diastolic":80}]}"""
         val record = recordsOf(parse(content)).single()
 
         assertNull(record.measuredAt)
-        assertEquals("日期时间无法识别：昨天 08:00", record.invalidReason)
+        assertEquals("日期时间无法识别：下周", record.invalidReason)
     }
 
     // ---- 血压高低值纠正 ----
@@ -248,9 +270,9 @@ class LlmResponseParserTest {
     }
 
     @Test
-    fun `只有日期时补当前时分`() {
-        // 兜底取 now 的时分（now = 2026-03-05 10:30），而不是 08:00（见回报）
-        val expected = localMillis(2026, 3, 4, 10, 30)
+    fun `只有日期时补 08 点`() {
+        // 提示词规则 3：只有日期没有时刻，时刻统一填 08:00，而不是 now 的时分
+        val expected = localMillis(2026, 3, 4, 8, 0)
 
         assertEquals(expected, LlmResponseParser.parseDateTime("2026-03-04", now))
         assertEquals(expected, LlmResponseParser.parseDateTime("20260304", now))
@@ -264,25 +286,23 @@ class LlmResponseParserTest {
             localMillis(2025, 12, 31, 22, 30),
             LlmResponseParser.parseDateTime("2025年12月31日 22:30", now),
         )
-        assertEquals(localMillis(2026, 3, 4, 10, 30), LlmResponseParser.parseDateTime("3月4日", now))
+        assertEquals(localMillis(2026, 3, 4, 8, 0), LlmResponseParser.parseDateTime("3月4日", now))
         assertEquals(localMillis(2026, 3, 4, 8, 0), LlmResponseParser.parseDateTime("3/4 08:00", now))
-        assertEquals(localMillis(2026, 3, 4, 10, 30), LlmResponseParser.parseDateTime("3-4", now))
+        assertEquals(localMillis(2026, 3, 4, 8, 0), LlmResponseParser.parseDateTime("3-4", now))
     }
 
     @Test
-    fun `相对日期与纯时刻当前无法识别（已知缺口）`() {
-        assertNull(LlmResponseParser.parseDateTime("今天 08:00", now))
-        assertNull(LlmResponseParser.parseDateTime("昨天 08:00", now))
-        assertNull(LlmResponseParser.parseDateTime("前天 08:00", now))
-        assertNull(LlmResponseParser.parseDateTime("08:00", now))
-        assertNull(LlmResponseParser.parseDateTime(null, now))
-        assertNull(LlmResponseParser.parseDateTime("   ", now))
+    fun `相对日期与纯时刻按提示词规则换算`() {
+        assertEquals(localMillis(2026, 3, 5, 8, 0), LlmResponseParser.parseDateTime("今天 08:00", now))
+        assertEquals(localMillis(2026, 3, 4, 8, 0), LlmResponseParser.parseDateTime("昨天 08:00", now))
+        assertEquals(localMillis(2026, 3, 3, 8, 0), LlmResponseParser.parseDateTime("前天 08:00", now))
+        assertEquals(localMillis(2026, 3, 5, 8, 0), LlmResponseParser.parseDateTime("08:00", now))
 
-        // 走到解析入口时表现为「日期时间无法识别」，整条记录不可入库
+        // 走到解析入口时能直接入库，不再被标成「日期时间无法识别」
         val content = """{"records":[{"datetime":"今天 08:00","systolic":120,"diastolic":80}]}"""
         val record = recordsOf(parse(content)).single()
-        assertFalse(record.isValid)
-        assertEquals("日期时间无法识别：今天 08:00", record.invalidReason)
+        assertTrue(record.isValid)
+        assertEquals(localMillis(2026, 3, 5, 8, 0), record.measuredAt)
     }
 
     // ---- 失败分支 ----

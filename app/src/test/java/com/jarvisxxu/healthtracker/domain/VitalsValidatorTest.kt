@@ -28,6 +28,14 @@ class VitalsValidatorTest {
         assertEquals(error("至少填写一项指标"), validate())
     }
 
+    @Test
+    fun `体重为 NaN 或无穷时报错`() {
+        // NaN / Infinity 与上下界比较恒为 false，不显式拦掉会被当成合法值入库
+        assertEquals(error("体重需在 20~300 kg 之间"), validate(weightKg = Double.NaN))
+        assertEquals(error("体重需在 20~300 kg 之间"), validate(weightKg = Double.POSITIVE_INFINITY))
+        assertEquals(error("体重需在 20~300 kg 之间"), validate(weightKg = Double.NEGATIVE_INFINITY))
+    }
+
     // ---- 高压 ----
 
     @Test
