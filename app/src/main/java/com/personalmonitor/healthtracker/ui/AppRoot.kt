@@ -36,6 +36,7 @@ import com.personalmonitor.healthtracker.ui.export.ExportScreen
 import com.personalmonitor.healthtracker.ui.history.HistoryScreen
 import com.personalmonitor.healthtracker.ui.llm.LlmImportScreen
 import com.personalmonitor.healthtracker.ui.llm.LlmSettingsScreen
+import com.personalmonitor.healthtracker.ui.me.FeedbackDialog
 import com.personalmonitor.healthtracker.ui.me.IssueKind
 import com.personalmonitor.healthtracker.ui.me.IssueLinks
 import com.personalmonitor.healthtracker.ui.me.MeScreen
@@ -89,6 +90,7 @@ private fun MainTabs(
     var tab by remember { mutableStateOf(Tab.RECORD) }
     var subPage by remember { mutableStateOf(SubPage.NONE) }
     var llmConfigured by remember { mutableStateOf(llmConfigStore.load().isComplete) }
+    var feedbackOpen by remember { mutableStateOf(false) }
 
     BackHandler(enabled = subPage != SubPage.NONE) { subPage = SubPage.NONE }
 
@@ -183,12 +185,19 @@ private fun MainTabs(
                                 onOpenExport = { subPage = SubPage.EXPORT },
                                 onOpenBackup = { subPage = SubPage.BACKUP },
                                 onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
-                                onOpenIssue = { kind -> openIssue(context, kind) },
+                                onOpenFeedback = { feedbackOpen = true },
                                 modifier = Modifier.padding(padding),
                             )
                     }
                 }
             }
+    }
+
+    if (feedbackOpen) {
+        FeedbackDialog(
+            onDismiss = { feedbackOpen = false },
+            onOpenGitHub = { openIssue(context, IssueKind.BUG) },
+        )
     }
 }
 
