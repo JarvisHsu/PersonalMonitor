@@ -16,6 +16,20 @@ data class AxisRange(
         get() = Math.round((max - min) / step).toInt().coerceAtLeast(1)
 }
 
+/**
+ * 单个子图的独立值域：小多图里每个子图都按**自己**的 min~max 归一化，
+ * 不能共用量程，否则脉搏、体重这类小量级序列会被压成一条直线。
+ */
+data class SubplotScale(
+    val min: Double,
+    val max: Double,
+) {
+    val span: Double
+        get() = (max - min).takeIf { it > 0.0 } ?: 1.0
+
+    fun ratio(value: Double): Double = ((value - min) / span).coerceIn(0.0, 1.0)
+}
+
 object ChartMath {
     fun niceRange(
         values: List<Double>,
@@ -74,6 +88,27 @@ object ChartMath {
             pad = abs(maxValue) * 0.1
         }
         return (minValue - pad) to (maxValue + pad)
+    }
+
+    /** 每个子图独立的值域：紧贴序列自身的 min~max，只留 [padRatio] 的留白。 */
+    fun subplotScale(
+        values: List<Double>,
+        padRatio: Double = 0.06,
+    ): SubplotScale {
+        if (values.isEmpty()) {
+            return SubplotScale(0.0, 1.0)
+        }
+        val minValue = values.min()
+        val maxValue = values.max()
+        val span = maxValue - minValue
+        val pad =
+            if (span > 0.0) {
+                span * padRatio.coerceIn(0.0, 0.5)
+            } else {
+                // 常量序列：按量级给一点留白，保证折线画在中间而不是贴边。
+                max(abs(maxValue) * 0.02, 0.5)
+            }
+        return SubplotScale(minValue - pad, maxValue + pad)
     }
 
     fun valueToRatio(

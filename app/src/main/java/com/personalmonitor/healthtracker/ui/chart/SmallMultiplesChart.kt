@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personalmonitor.healthtracker.domain.ChartMath
 import com.personalmonitor.healthtracker.domain.HealthRules
+import com.personalmonitor.healthtracker.domain.LabelCandidate
 import com.personalmonitor.healthtracker.domain.LabelLayout
-import com.personalmonitor.healthtracker.domain.LabelSlot
 import com.personalmonitor.healthtracker.domain.TimeUtils
 
 /** 每行标题（指标名 + 区间）占用的高度，用于在有限高度里给图表行留出空间。 */
@@ -140,19 +140,30 @@ fun SmallMultiplesChart(
                         ) {
                             val left = 4.dp.toPx()
                             val right = 4.dp.toPx()
-                            val top = 18.dp.toPx()
-                            val bottom = 8.dp.toPx()
                             val chartWidth = size.width - left - right
-                            val chartHeight = size.height - top - bottom
-                            if (chartWidth <= 0.0f || chartHeight <= 0.0f) {
+                            if (chartWidth <= 0.0f) {
                                 return@Canvas
                             }
-                            val range =
-                                ChartMath.niceRange(
-                                    values = item.points.map { point -> point.value },
-                                    desiredTicks = 2,
+                            val valueStyle =
+                                TextStyle(
+                                    color = item.color,
+                                    fontSize = ((if (item.points.size > 6) 8.0f else 9.0f) * fontScale).sp,
                                 )
-                            val span = (range.max - range.min).let { if (it > 0.0) it else 1.0 }
+                            // 顶部只为一行数值标签留位置。原来固定留 18dp，横屏里绘图带只剩约 9dp，
+                            // 再大的波动也会被压成一条直线；这里按实际文本高度动态预留。
+                            val labelHeight =
+                                textMeasurer
+                                    .measure("0", valueStyle)
+                                    .size.height
+                                    .toFloat() + 1.dp.toPx()
+                            val top = labelHeight + 2.dp.toPx()
+                            val bottom = 2.dp.toPx()
+                            val chartHeight = size.height - top - bottom
+                            if (chartHeight < 2.dp.toPx()) {
+                                return@Canvas
+                            }
+                            // 每个子图用自己的 min~max 独立归一化，不能共用血压量程。
+                            val scale = ChartMath.subplotScale(item.points.map { point -> point.value })
 
                             fun xOf(time: Long): Float =
                                 if (maxTime == minTime) {
@@ -163,10 +174,9 @@ fun SmallMultiplesChart(
                                 }
 
                             fun yOf(value: Double): Float =
-                                (top + chartHeight) -
-                                    (((value - range.min) / span).coerceIn(0.0, 1.0) * chartHeight).toFloat()
+                                top + chartHeight - (scale.ratio(value) * chartHeight).toFloat()
 
-                            listOf(range.min, range.max).forEach { value ->
+                            listOf(scale.min, scale.max).forEach { value ->
                                 val y = yOf(value)
                                 drawLine(
                                     color = gridColor,
@@ -197,52 +207,59 @@ fun SmallMultiplesChart(
                                 drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = center)
                                 drawCircle(color = item.color, radius = 2.2.dp.toPx(), center = center)
                             }
-                            val valueStyle =
-                                TextStyle(
-                                    color = item.color,
-                                    fontSize = ((if (item.points.size > 6) 8.0f else 9.0f) * fontScale).sp,
+                            // 标签抽稀：首末与极值优先；其余按画布等分位置补足；矩形绝不重叠。
+                            val priorityIndices =
+                                setOf(
+                                    item.points.indices.first(),
+                                    item.points.indices.last(),
+                                    item.points.indices.minByOrNull { index -> item.points[index].value }!!,
+                                    item.points.indices.maxByOrNull { index -> item.points[index].value }!!,
                                 )
-                            val labels =
-                                item.points.map { point ->
-                                    val text = HealthRules.formatOneDecimal(point.value)
-                                    Triple(xOf(point.time), yOf(point.value), text) to
-                                        textMeasurer
-                                            .measure(text, valueStyle)
-                                            .size.width
-                                            .toFloat()
+                            val candidates =
+                                item.points.mapIndexed { index, point ->
+                                    LabelCandidate(
+                                        x = xOf(point.time),
+                                        width =
+                                            textMeasurer
+                                                .measure(HealthRules.formatOneDecimal(point.value), valueStyle)
+                                                .size.width
+                                                .toFloat(),
+                                        priority = priorityIndices.contains(index),
+                                    )
                                 }
                             val placements =
-                                LabelLayout.plan(
-                                    slots = labels.map { entry -> LabelSlot(entry.first.first, 0, entry.second) },
-                                    minGap = 4.0f,
+                                LabelLayout.planThinned(
+                                    candidates = candidates,
+                                    canvasWidth = size.width,
+                                    minGap = 4.dp.toPx(),
+                                    maxLabels = 8,
                                 )
-                            labels.forEachIndexed { index, entry ->
-                                val placement = placements[index]
-                                if (placement.draw) {
-                                    val layout = textMeasurer.measure(entry.first.third, valueStyle)
-                                    val textWidth = layout.size.width.toFloat()
-                                    val textHeight = layout.size.height.toFloat()
-                                    val pillHeight = textHeight + 1.dp.toPx()
-                                    val x =
-                                        (entry.first.first - textWidth / 2.0f)
-                                            .coerceIn(0.0f, size.width - textWidth)
-                                    val y =
-                                        (entry.first.second - bottom - textHeight) -
-                                            placement.layer * pillHeight
-                                    if (y >= 0.0f) {
-                                        drawRoundRect(
-                                            color = surfaceColor.copy(alpha = 0.85f),
-                                            topLeft = Offset(x - 2.dp.toPx(), y - 1.dp.toPx()),
-                                            size =
-                                                Size(
-                                                    width = textWidth + 4.dp.toPx(),
-                                                    height = textHeight + 2.dp.toPx(),
-                                                ),
-                                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
-                                        )
-                                        drawText(textLayoutResult = layout, topLeft = Offset(x, y))
-                                    }
+                            candidates.forEachIndexed { index, candidate ->
+                                if (!placements[index].draw) {
+                                    return@forEachIndexed
                                 }
+                                val layout =
+                                    textMeasurer.measure(
+                                        HealthRules.formatOneDecimal(item.points[index].value),
+                                        valueStyle,
+                                    )
+                                val textWidth = layout.size.width.toFloat()
+                                val textHeight = layout.size.height.toFloat()
+                                val x = (candidate.x - textWidth / 2.0f).coerceIn(0.0f, size.width - textWidth)
+                                val y =
+                                    (yOf(item.points[index].value) - textHeight - 2.dp.toPx())
+                                        .coerceAtLeast(0.0f)
+                                drawRoundRect(
+                                    color = surfaceColor.copy(alpha = 0.85f),
+                                    topLeft = Offset(x - 2.dp.toPx(), y - 1.dp.toPx()),
+                                    size =
+                                        Size(
+                                            width = textWidth + 4.dp.toPx(),
+                                            height = textHeight + 2.dp.toPx(),
+                                        ),
+                                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                                )
+                                drawText(textLayoutResult = layout, topLeft = Offset(x, y))
                             }
                         }
                     }
