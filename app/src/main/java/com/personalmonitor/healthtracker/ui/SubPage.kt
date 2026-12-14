@@ -7,4 +7,5 @@ internal enum class SubPage {
     BACKUP,
     LLM_SETTINGS,
     LLM_IMPORT,
+    UPDATE,
 }

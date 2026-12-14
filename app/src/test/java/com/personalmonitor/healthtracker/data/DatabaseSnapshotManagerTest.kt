@@ -147,6 +147,38 @@ class DatabaseSnapshotManagerTest {
         assertFalse("临时文件不应残留", File(databaseFile.path + ".restore-tmp").exists())
     }
 
+    @Test
+    fun `安装前快照不比较版本且命名 pre-update`() {
+        databaseFile.writeText("main-bytes")
+        File(databaseFile.path + "-wal").writeText("wal-bytes")
+        val manager = manager()
+
+        val snapshot = manager.snapshotBeforeInstall(FIXED_TIMESTAMP)
+
+        assertNotNull(snapshot)
+        val main = requireNotNull(snapshot)
+        assertEquals(manager.installSnapshotFileName(FIXED_TIMESTAMP), main.name)
+        assertTrue("命名应含 pre-update", main.name.startsWith("health.db.pre-update-"))
+        assertEquals("main-bytes", main.readText())
+        assertEquals("wal-bytes", File(main.path + "-wal").readText())
+    }
+
+    @Test
+    fun `安装前快照失败抛 SnapshotFailedException`() {
+        databaseFile.writeText("main-bytes")
+        val failingCopy: (File, File) -> Unit = { _, _ ->
+            throw IOException("No space left on device")
+        }
+
+        val error =
+            assertThrows(SnapshotFailedException::class.java) {
+                manager(copyFile = failingCopy).snapshotBeforeInstall(FIXED_TIMESTAMP)
+            }
+
+        assertEquals(SnapshotFailedException.Reason.COPY_FAILED, error.reason)
+        assertEquals(emptyList<String>(), snapshotNames())
+    }
+
     private fun manager(
         clock: () -> Long = { FIXED_TIMESTAMP },
         copyFile: (File, File) -> Unit = { source, target -> source.copyTo(target, overwrite = true) },

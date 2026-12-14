@@ -23,15 +23,19 @@
 health.db.pre-v<旧版本号>-<yyyyMMdd-HHmmss>
 health.db.pre-v<旧版本号>-<yyyyMMdd-HHmmss>-wal
 health.db.pre-v<旧版本号>-<yyyyMMdd-HHmmss>-shm
+health.db.pre-update-<yyyyMMdd-HHmmss>          # 应用内更新（安装新 APK）前
 ```
 
 时间戳用设备本地时区，精确到秒；`-wal` / `-shm` 只在源文件存在时出现。
-例：`health.db.pre-v1-20261214-013944`。
+例：`health.db.pre-v1-20261214-013944`、`health.db.pre-update-20261214-084100`。
+
+应用内更新（Issue #27）在点「安装」前会再强制生成一份 `pre-update` 快照——此时数据库
+版本号可能还没变，但仍要在用户手动确认安装系统弹窗之前留一份可恢复文件。
 
 ### 保留策略
 
 只保留最近 **3** 份（按文件名中的时间戳排序），更旧的连同 `-wal` / `-shm` 一起删除。
-保留多份是为了覆盖「升级失败 → 回滚 → 再试一次」以及跨多个版本的连续升级。
+两种前缀共享这个上限。保留多份是为了覆盖「升级失败 → 回滚 → 再试一次」以及跨多个版本的连续升级。
 
 ### 失败时用户看到什么
 
