@@ -1,5 +1,8 @@
 package com.personalmonitor.healthtracker.ui.common
 
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+
 data class VitalsFormState(
     val systolic: String = "",
     val diastolic: String = "",
@@ -22,4 +25,40 @@ data class VitalsFormState(
                 diastolic.isNotBlank() ||
                 pulse.isNotBlank() ||
                 weight.isNotBlank()
+
+    companion object {
+        /**
+         * 屏幕旋转 / Activity 重建时保存尚未提交的表单。
+         *
+         * 此前表单用 `remember` 持有，旋转后输入全部丢失；改为 `rememberSaveable` 后
+         * 用这个 Saver 原样存取。字段顺序必须与构造参数一一对应。
+         */
+        val Saver: Saver<VitalsFormState, Any> =
+            listSaver(
+                save = {
+                    listOf(
+                        it.systolic,
+                        it.diastolic,
+                        it.pulse,
+                        it.weight,
+                        it.measuredAt,
+                        it.editingId,
+                        it.period,
+                        it.timeManuallySet,
+                    )
+                },
+                restore = {
+                    VitalsFormState(
+                        systolic = it[0] as String,
+                        diastolic = it[1] as String,
+                        pulse = it[2] as String,
+                        weight = it[3] as String,
+                        measuredAt = it[4] as Long,
+                        editingId = it[5] as Long,
+                        period = it[6] as String?,
+                        timeManuallySet = it[7] as Boolean,
+                    )
+                },
+            )
+    }
 }

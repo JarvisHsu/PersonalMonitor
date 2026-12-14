@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -103,5 +104,38 @@ class SmallMultiplesChartTest {
         compose.onNodeWithTag("chart-canvas-高压").assertIsDisplayed()
         compose.onNodeWithTag("chart-canvas-体重").performScrollTo()
         compose.onNodeWithTag("chart-canvas-高压").assertIsNotDisplayed()
+    }
+
+    @Test
+    fun `30 天时间轴在横屏宽度下显示 12 个日期且互不重叠`() {
+        val times = (0 until 30).map { 1_700_000_000_000L + it * 86_400_000L }
+        val placements =
+            planSmallMultipleTimeAxis(
+                times = times,
+                labelWidths = List(30) { 42f },
+                plotWidth = 2400f,
+                minGap = 8f,
+            )
+
+        assertEquals(12, placements.size)
+        assertTrue(placements.first().left >= 0f)
+        assertTrue(placements.last().right <= 2400f)
+        placements.zipWithNext().forEach { (left, right) ->
+            assertTrue("axis labels overlap: ${left.right} -> ${right.left}", right.left >= left.right + 8f)
+        }
+    }
+
+    @Test
+    fun `7 天时间轴每个日期都显示`() {
+        val times = (0 until 7).map { 1_700_000_000_000L + it * 86_400_000L }
+        val placements =
+            planSmallMultipleTimeAxis(
+                times = times,
+                labelWidths = List(7) { 42f },
+                plotWidth = 2400f,
+                minGap = 8f,
+            )
+
+        assertEquals(7, placements.size)
     }
 }

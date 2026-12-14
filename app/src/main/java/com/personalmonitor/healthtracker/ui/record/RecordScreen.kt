@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,7 +107,8 @@ fun RecordScreen(
             allRecords.firstOrNull { it.weightKg != null }?.weightKg
         }
 
-    var form by remember { mutableStateOf(VitalsFormState()) }
+    // 旋转 / Activity 重建时保留尚未提交的输入，避免用户重新填写。
+    var form by rememberSaveable(stateSaver = VitalsFormState.Saver) { mutableStateOf(VitalsFormState()) }
     var error by remember { mutableStateOf<String?>(null) }
     var showTimePicker by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<VitalsRecordEntity?>(null) }

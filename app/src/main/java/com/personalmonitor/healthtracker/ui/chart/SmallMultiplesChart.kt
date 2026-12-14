@@ -32,6 +32,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.personalmonitor.healthtracker.domain.AxisLabelPlacement
+import com.personalmonitor.healthtracker.domain.ChartLabelLayout
 import com.personalmonitor.healthtracker.domain.ChartMath
 import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.LabelCandidate
@@ -76,6 +78,9 @@ fun SmallMultiplesChart(
             // 由父级负责滚动，这里不嵌套第二层滚动。
             val scrollable = constraints.hasBoundedHeight
             val canvasHeight = rowHeight.dp
+            val density = LocalDensity.current
+            val axisPlotWidth = with(density) { (maxWidth - 8.dp).toPx() }
+            val axisMinGap = with(density) { 4.dp.toPx() }
             val contentModifier =
                 if (scrollable) {
                     Modifier.verticalScroll(rememberScrollState())
@@ -249,19 +254,23 @@ fun SmallMultiplesChart(
                         }
                     }
                 }
-                val tickIndices =
-                    if (sortedTimes.size <= 5) {
-                        sortedTimes.indices.toList()
-                    } else {
-                        listOf(
-                            0,
-                            sortedTimes.size / 4,
-                            sortedTimes.size / 2,
-                            (sortedTimes.size * 3) / 4,
-                            sortedTimes.size - 1,
-                        ).distinct()
-                    }
                 val axisTextStyle = TextStyle(color = labelColor, fontSize = (fontScale * 9.0f).sp)
+                // 与单指标大图共用同一套按宽度自适应的日期标签规划。
+                // 旧实现固定取 0/1/4、1/2、3/4、末尾 5 个点，30 天横屏也只有 5 个日期。
+                val axisLabelLayouts =
+                    sortedTimes.map {
+                        textMeasurer.measure(
+                            TimeUtils.formatMonthDay(it),
+                            axisTextStyle,
+                        )
+                    }
+                val axisPlacements =
+                    planSmallMultipleTimeAxis(
+                        times = sortedTimes,
+                        labelWidths = axisLabelLayouts.map { it.size.width.toFloat() },
+                        plotWidth = axisPlotWidth,
+                        minGap = axisMinGap,
+                    )
                 Canvas(
                     modifier =
                         Modifier
@@ -270,26 +279,11 @@ fun SmallMultiplesChart(
                             .padding(horizontal = 4.dp)
                             .height(SmallMultipleAxisHeight),
                 ) {
-                    val width = size.width
-                    val span = (maxTime - minTime).toDouble()
-                    var lastRight = Float.NEGATIVE_INFINITY
-                    tickIndices.forEach { index ->
-                        val time = sortedTimes[index]
-                        val layout = textMeasurer.measure(TimeUtils.formatMonthDay(time), axisTextStyle)
-                        val textWidth = layout.size.width.toFloat()
-                        val rawX =
-                            if (span <= 0.0) {
-                                width / 2.0f
-                            } else {
-                                (((time - minTime) / span) * width).toFloat()
-                            }
-                        val x =
-                            (rawX - textWidth / 2.0f)
-                                .coerceIn(0.0f, (width - textWidth).coerceAtLeast(0.0f))
-                        if (x >= lastRight + 4.dp.toPx()) {
-                            drawText(textLayoutResult = layout, topLeft = Offset(x, 0.0f))
-                            lastRight = x + textWidth
-                        }
+                    axisPlacements.forEach { placement ->
+                        drawText(
+                            textLayoutResult = axisLabelLayouts[placement.index],
+                            topLeft = Offset(placement.left, 0.0f),
+                        )
                     }
                 }
                 Row(
@@ -309,4 +303,42 @@ fun SmallMultiplesChart(
             }
         }
     }
+}
+
+/**
+ * 小多图 X 轴日期标签规划（纯函数，便于单测）。
+ *
+ * 与单指标大图共用 [ChartLabelLayout]：按实测文本宽度和画布宽度决定能放几个日期，
+ * 上限 [ChartLabelLayout.MAX_TIME_AXIS_LABELS]，并保证标签互不重叠。
+ * 30 天视图在标准横屏宽度下应显示 12 个日期，而不是旧实现的固定 5 个。
+ */
+internal fun planSmallMultipleTimeAxis(
+    times: List<Long>,
+    labelWidths: List<Float>,
+    plotWidth: Float,
+    minGap: Float,
+    maxLabels: Int = ChartLabelLayout.MAX_TIME_AXIS_LABELS,
+): List<AxisLabelPlacement> {
+    if (times.isEmpty() || times.size != labelWidths.size || plotWidth <= 0f) {
+        return emptyList()
+    }
+    val minTime = times.first()
+    val maxTime = times.last()
+    val span = (maxTime - minTime).toDouble()
+    val xPositions =
+        times.map { time ->
+            if (span <= 0.0) {
+                plotWidth / 2.0f
+            } else {
+                (((time - minTime) / span) * plotWidth).toFloat()
+            }
+        }
+    return ChartLabelLayout.planTimeAxis(
+        xPositions = xPositions,
+        labelWidths = labelWidths,
+        plotLeft = 0.0f,
+        plotRight = plotWidth,
+        minGap = minGap,
+        maxLabels = maxLabels,
+    )
 }

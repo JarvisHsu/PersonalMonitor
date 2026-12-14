@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -310,6 +311,36 @@ class RecordScreenTest {
         setRecordScreen()
 
         compose.onNodeWithText("沿用上次体重 70 kg").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `Activity 重建后尚未保存的表单输入仍在`() {
+        // 旋转屏幕会让 Activity 重建；表单若只放在 remember 里，用户输入会全部丢失。
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            PersonalMonitorTheme {
+                CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+                    RecordScreen(
+                        repository = repository,
+                        profile = profile,
+                        llmStore = llmStore,
+                        llmConfigured = false,
+                        onOpenHistory = {},
+                        onOpenImport = {},
+                        onOpenLlmSettings = {},
+                        onOpenTrend = {},
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithText("高压").performTextInput("125")
+        compose.onNodeWithText("体重").performTextInput("70.0")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        compose.onNodeWithText("125").assertIsDisplayed()
+        compose.onNodeWithText("70.0").assertIsDisplayed()
     }
 
     private companion object {
