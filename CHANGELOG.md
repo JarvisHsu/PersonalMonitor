@@ -9,10 +9,16 @@
 - 数据库升级安全网（#26）：打开 Room 前自动生成带时间戳的升级前快照（保留最近 3 份），
   快照失败则拒绝升级并提示清理存储；迁移后逐条逐值校验，不一致自动回滚快照；
   CI 与单元测试双重禁止 destructive fallback。详见 [DATA-SAFETY](docs/DATA-SAFETY.md)。
+- 应用内自更新（#27）：设置页手动 / 启动每天一次检查 GitHub Release；下载到缓存后先比对
+  release body 的 SHA-256，再比对 APK 签名证书摘要；通过 `FileProvider` 唤起系统安装器
+  （不做也无法做静默安装）。安装前自动生成 `pre-update` 数据库快照、导出
+  `Download/PersonalMonitor/auto-backup-*.json` 并记录升级前基线；新版本首次启动校验
+  条数 / 历史区间 / 指标非空计数，异常时在「我的」页顶部提示可恢复备份。
+  详见 [SELF-UPDATE](docs/SELF-UPDATE.md)。
 
 ### Changed
 
-- 测试 502 → 521 例（58 → 63 个测试套件）。
+- 测试 502 → 587 例（58 → 73 个测试套件）。
 
 ## [1.8.3] - 2026-12-14
 

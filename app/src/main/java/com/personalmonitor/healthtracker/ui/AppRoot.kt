@@ -28,9 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.personalmonitor.healthtracker.BuildConfig
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.LlmConfigStore
 import com.personalmonitor.healthtracker.data.ProfileEntity
+import com.personalmonitor.healthtracker.data.update.UpgradeAlert
 import com.personalmonitor.healthtracker.ui.backup.BackupScreen
 import com.personalmonitor.healthtracker.ui.export.ExportScreen
 import com.personalmonitor.healthtracker.ui.history.HistoryScreen
@@ -43,10 +45,15 @@ import com.personalmonitor.healthtracker.ui.me.MeScreen
 import com.personalmonitor.healthtracker.ui.record.RecordScreen
 import com.personalmonitor.healthtracker.ui.setup.SetupScreen
 import com.personalmonitor.healthtracker.ui.trend.TrendScreen
+import com.personalmonitor.healthtracker.ui.update.UpdateScreen
 import kotlinx.coroutines.launch
 
 @Composable
-fun AppRoot(repository: HealthRepository) {
+fun AppRoot(
+    repository: HealthRepository,
+    upgradeAlert: UpgradeAlert? = null,
+    autoAvailableVersion: String? = null,
+) {
     val scope = rememberCoroutineScope()
 
     val profileState by produceState<ProfileState>(ProfileState.Loading, repository) {
@@ -75,7 +82,7 @@ fun AppRoot(repository: HealthRepository) {
                 },
             )
 
-        is ProfileState.Present -> MainTabs(repository, state.entity)
+        is ProfileState.Present -> MainTabs(repository, state.entity, upgradeAlert, autoAvailableVersion)
     }
 }
 
@@ -83,6 +90,8 @@ fun AppRoot(repository: HealthRepository) {
 private fun MainTabs(
     repository: HealthRepository,
     profile: ProfileEntity,
+    upgradeAlert: UpgradeAlert?,
+    autoAvailableVersion: String?,
 ) {
     val context = LocalContext.current
     val llmConfigStore = remember { LlmConfigStore(context) }
@@ -91,6 +100,8 @@ private fun MainTabs(
     var subPage by remember { mutableStateOf(SubPage.NONE) }
     var llmConfigured by remember { mutableStateOf(llmConfigStore.load().isComplete) }
     var feedbackOpen by remember { mutableStateOf(false) }
+    // 从检查更新页返回时 +1，让「我的」页重新读一次已发现的版本
+    var updateRefreshKey by remember { mutableStateOf(0) }
 
     BackHandler(enabled = subPage != SubPage.NONE) { subPage = SubPage.NONE }
 
@@ -128,6 +139,17 @@ private fun MainTabs(
                 repository,
                 llmConfigStore,
                 onBack = { subPage = SubPage.NONE },
+            )
+
+        SubPage.UPDATE ->
+            UpdateScreen(
+                repository = repository,
+                currentVersionName = BuildConfig.VERSION_NAME,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+                onBack = {
+                    updateRefreshKey += 1
+                    subPage = SubPage.NONE
+                },
             )
 
         SubPage.NONE ->
@@ -186,6 +208,12 @@ private fun MainTabs(
                                 onOpenBackup = { subPage = SubPage.BACKUP },
                                 onOpenLlmSettings = { subPage = SubPage.LLM_SETTINGS },
                                 onOpenFeedback = { feedbackOpen = true },
+                                currentVersionName = BuildConfig.VERSION_NAME,
+                                currentVersionCode = BuildConfig.VERSION_CODE,
+                                availableVersionName = autoAvailableVersion,
+                                upgradeAlert = upgradeAlert,
+                                onOpenUpdate = { subPage = SubPage.UPDATE },
+                                updateRefreshKey = updateRefreshKey,
                                 modifier = Modifier.padding(padding),
                             )
                     }

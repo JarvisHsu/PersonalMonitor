@@ -23,12 +23,13 @@ import java.util.TimeZone
  * 快照与数据库同目录，命名规则（同 [HealthDatabase.DB_NAME]）：
  *
  * ```
- * health.db.pre-v<旧版本号>-<yyyyMMdd-HHmmss>
- * health.db.pre-v<旧版本号>-<yyyyMMdd-HHmmss>-wal
- * health.db.pre-v<旧版本号>-<yyyyMMdd-HHmmss>-shm
+ * health.db.pre-v<旧版本号>-<yyyyMMdd-HHmmss>          // 数据库迁移前
+ * health.db.pre-update-<yyyyMMdd-HHmmss>               // 应用内更新（安装新 APK）前
+ * health.db.pre-...-wal
+ * health.db.pre-...-shm
  * ```
  *
- * 只保留最近 [maxSnapshots] 份（按文件名里的时间戳排序），更旧的连同 sidecar 一起删除。
+ * 两种快照共享同一个「最近 [maxSnapshots] 份」的保留策略。
  *
  * 构造参数全部可注入（时钟、复制函数、版本读取函数），测试不用真的把磁盘写满。
  */
@@ -55,6 +56,29 @@ class DatabaseSnapshotManager(
         if (oldVersion >= currentVersion) return null
 
         val snapshot = File(databaseFile.parentFile, snapshotFileName(oldVersion, clock()))
+        try {
+            copyDatabaseFiles(databaseFile, snapshot)
+        } catch (e: IOException) {
+            deleteSnapshotFiles(snapshot)
+            throw SnapshotFailedException(SnapshotFailedException.Reason.COPY_FAILED, e)
+        } catch (e: SecurityException) {
+            deleteSnapshotFiles(snapshot)
+            throw SnapshotFailedException(SnapshotFailedException.Reason.COPY_FAILED, e)
+        }
+        pruneOldSnapshots()
+        return snapshot
+    }
+
+    /**
+     * 应用内更新前强制快照，命名 `health.db.pre-update-<yyyyMMdd-HHmmss>`。
+     *
+     * 与 [snapshotBeforeUpgrade] 的区别：安装新 APK 时数据库版本可能还没变，
+     * 但用户仍要求「点安装前留一份」，所以这里不比较 `user_version`，文件存在就复制。
+     * 失败抛 [SnapshotFailedException]，调用方必须放弃安装。
+     */
+    fun snapshotBeforeInstall(now: Long = clock()): File? {
+        if (!databaseFile.isFile) return null
+        val snapshot = File(databaseFile.parentFile, installSnapshotFileName(now))
         try {
             copyDatabaseFiles(databaseFile, snapshot)
         } catch (e: IOException) {
@@ -117,14 +141,20 @@ class DatabaseSnapshotManager(
         timestampMillis: Long,
     ): String = "${databaseFile.name}.pre-v$oldVersion-${formatTimestamp(timestampMillis)}"
 
+    /** 安装前快照命名，与 [snapshotFileName] 同目录、同保留策略。 */
+    fun installSnapshotFileName(timestampMillis: Long): String =
+        "${databaseFile.name}.pre-update-${formatTimestamp(timestampMillis)}"
+
     private fun snapshotNamePattern(): Regex =
-        Regex("^${Regex.escape(databaseFile.name)}\\.pre-v(\\d+)-(\\d{8}-\\d{6})$")
+        Regex("^${Regex.escape(databaseFile.name)}\\.(?:pre-v\\d+|pre-update)-(\\d{8}-\\d{6})$")
+
+    private fun snapshotTimestampPattern(): Regex = Regex("-(\\d{8}-\\d{6})$")
 
     private fun timestampOf(snapshot: File): String =
-        snapshotNamePattern()
+        snapshotTimestampPattern()
             .find(snapshot.name)
             ?.groupValues
-            ?.get(2)
+            ?.get(1)
             .orEmpty()
 
     private fun formatTimestamp(timestampMillis: Long): String =
