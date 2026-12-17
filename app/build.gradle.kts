@@ -40,8 +40,8 @@ android {
                 .toInt()
 
         // 版本号与原发布版一致；后续迭代在这里递增
-        versionCode = 21
-        versionName = "1.8.5"
+        versionCode = 22
+        versionName = "1.8.6"
 
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
