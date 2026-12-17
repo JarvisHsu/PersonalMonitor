@@ -7,6 +7,7 @@ import org.json.JSONObject
 
 object BackupCodec {
     const val VERSION = 1
+    const val APP_ID = "personal-monitor"
 
     fun encode(
         profile: ProfileEntity?,
@@ -14,7 +15,7 @@ object BackupCodec {
         now: Long = System.currentTimeMillis(),
     ): String {
         val root = JSONObject()
-        root.put("app", "personal-monitor")
+        root.put("app", APP_ID)
         root.put("version", VERSION)
         root.put("exportedAt", now)
         if (profile != null) {
@@ -31,7 +32,8 @@ object BackupCodec {
             record.systolic?.let { item.put("systolic", it) }
             record.diastolic?.let { item.put("diastolic", it) }
             record.pulse?.let { item.put("pulse", it) }
-            record.weightKg?.let { item.put("weightKg", it) }
+            // JSON 不允许 NaN / Infinity，一条脏体重会让整个导出抛异常；非有限值按缺失处理
+            record.weightKg?.takeIf { it.isFinite() }?.let { item.put("weightKg", it) }
             record.periodTag?.let { item.put("periodTag", it) }
             array.put(item)
         }
@@ -46,6 +48,9 @@ object BackupCodec {
         val root =
             runCatching { JSONObject(text) }.getOrNull()
                 ?: return BackupResult.Failure("文件不是有效的备份格式")
+        if (root.optString("app") != APP_ID) {
+            return BackupResult.Failure("这不是本应用导出的备份文件")
+        }
         val version = root.optInt("version", 0)
         if (version <= 0) {
             return BackupResult.Failure("备份文件缺少版本信息，可能不是本应用导出的")
@@ -53,12 +58,14 @@ object BackupCodec {
         if (version > VERSION) {
             return BackupResult.Failure("备份文件版本（v$version）高于当前应用支持的版本（v$VERSION），请先升级应用")
         }
+        var profileDropped = false
         val profileJson = root.optJSONObject("profile")
         val profile =
             if (profileJson != null) {
                 val name = profileJson.optString("name")
                 val heightCm = profileJson.optDouble("heightCm", 0.0)
-                if (name.isBlank() || heightCm <= 0.0) {
+                if (name.isBlank() || !heightCm.isFinite() || heightCm <= 0.0) {
+                    profileDropped = true
                     null
                 } else {
                     ProfileEntity(name = name, heightCm = heightCm)
@@ -74,20 +81,48 @@ object BackupCodec {
             val item = recordsJson.optJSONObject(i) ?: continue
             val measuredAt = item.optLong("measuredAt", 0L)
             if (measuredAt <= 0L) continue
-            val periodTag = item.optString("periodTag")
-            records.add(
+            val record =
                 VitalsRecordEntity(
                     measuredAt = measuredAt,
-                    systolic = item.optIntOrNull("systolic"),
-                    diastolic = item.optIntOrNull("diastolic"),
-                    pulse = item.optIntOrNull("pulse"),
-                    weightKg = item.optDoubleOrNull("weightKg"),
+                    systolic =
+                        item.validInt(
+                            "systolic",
+                            VitalsValidator.SYSTOLIC_MIN,
+                            VitalsValidator.SYSTOLIC_MAX,
+                        ),
+                    diastolic =
+                        item.validInt(
+                            "diastolic",
+                            VitalsValidator.DIASTOLIC_MIN,
+                            VitalsValidator.DIASTOLIC_MAX,
+                        ),
+                    pulse =
+                        item.validInt(
+                            "pulse",
+                            VitalsValidator.PULSE_MIN,
+                            VitalsValidator.PULSE_MAX,
+                        ),
+                    weightKg =
+                        item.validDouble(
+                            "weightKg",
+                            VitalsValidator.WEIGHT_MIN,
+                            VitalsValidator.WEIGHT_MAX,
+                        ),
                     createdAt = item.optLong("createdAt", measuredAt),
-                    periodTag = periodTag.takeIf { it.isNotBlank() },
-                ),
-            )
+                    periodTag = item.optString("periodTag").takeIf { it.isNotBlank() },
+                )
+            // 没有任何指标的记录（只有测量时间/时段标签）不进列表，也不参与聚合
+            if (!record.hasAnyValue()) continue
+            records.add(record)
         }
-        return BackupResult.Success(BackupPayload(profile, records, root.optLong("exportedAt", 0L)))
+        return BackupResult.Success(
+            BackupPayload(
+                profile = profile,
+                records = records,
+                exportedAt = root.optLong("exportedAt", 0L),
+                profileDropped = profileDropped,
+            ),
+        )
     }
 
     fun merge(
@@ -108,14 +143,29 @@ object BackupCodec {
     fun defaultFileName(now: Long = System.currentTimeMillis()): String =
         "血压体重记录备份_" + TimeUtils.formatDate(now).replace("-", "") + ".json"
 
-    private fun JSONObject.optIntOrNull(key: String): Int? {
+    /** 只收数字类型且在合法量程内的整数；字符串 / 越界 / 小数一律按缺失处理。 */
+    private fun JSONObject.validInt(
+        key: String,
+        min: Int,
+        max: Int,
+    ): Int? {
         if (!has(key) || isNull(key)) return null
-        return optInt(key)
+        val number = opt(key) as? Number ?: return null
+        val value = number.toDouble()
+        if (!value.isFinite() || value < min || value > max || value != Math.rint(value)) return null
+        return value.toInt()
     }
 
-    private fun JSONObject.optDoubleOrNull(key: String): Double? {
+    /** 只收数字类型且有限、在合法量程内的数值。 */
+    private fun JSONObject.validDouble(
+        key: String,
+        min: Double,
+        max: Double,
+    ): Double? {
         if (!has(key) || isNull(key)) return null
-        return optDouble(key)
+        val number = opt(key) as? Number ?: return null
+        val value = number.toDouble()
+        return value.takeIf { it.isFinite() && it >= min && it <= max }
     }
 }
 
@@ -123,6 +173,8 @@ data class BackupPayload(
     val profile: ProfileEntity?,
     val records: List<VitalsRecordEntity>,
     val exportedAt: Long,
+    /** 备份里有 profile 字段但内容无效（姓名空白 / 身高非法）时为 true，界面据此提示「档案未恢复」。 */
+    val profileDropped: Boolean = false,
 )
 
 sealed interface BackupResult {

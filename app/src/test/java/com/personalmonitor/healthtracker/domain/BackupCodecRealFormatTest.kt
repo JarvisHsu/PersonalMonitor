@@ -30,7 +30,7 @@ class BackupCodecRealFormatTest {
               "systolic": 131, "diastolic": 87, "pulse": 73, "weightKg": 90,
               "periodTag": "WAKE" },
             { "measuredAt": 1797100000000, "createdAt": 1797100000000,
-              "periodTag": "BEFORE_SLEEP" }
+              "pulse": 68, "periodTag": "BEFORE_SLEEP" }
           ]
         }
         """.trimIndent()
@@ -50,13 +50,34 @@ class BackupCodecRealFormatTest {
     @Test
     fun `缺失的键被解析为 null 而不是 0`() {
         val payload = (BackupCodec.decode(realFormatFixture) as BackupResult.Success).payload
-        val withOnlyPeriod = payload.records.last()
+        val withOnlyPulse = payload.records.last()
 
-        assertNull(withOnlyPeriod.systolic)
-        assertNull(withOnlyPeriod.diastolic)
-        assertNull(withOnlyPeriod.pulse)
-        assertNull(withOnlyPeriod.weightKg)
-        assertEquals("BEFORE_SLEEP", withOnlyPeriod.periodTag)
+        assertNull(withOnlyPulse.systolic)
+        assertNull(withOnlyPulse.diastolic)
+        assertEquals(68, withOnlyPulse.pulse)
+        assertNull(withOnlyPulse.weightKg)
+        assertEquals("BEFORE_SLEEP", withOnlyPulse.periodTag)
+    }
+
+    @Test
+    fun `只有时段标签、没有任何指标的旧记录被过滤`() {
+        val legacyEmptyRecord =
+            """
+            {
+              "app": "personal-monitor",
+              "version": 1,
+              "exportedAt": 1797164761588,
+              "records": [
+                { "measuredAt": 1797100000000, "createdAt": 1797100000000, "periodTag": "BEFORE_SLEEP" },
+                { "measuredAt": 1797100000001, "createdAt": 1797100000001, "pulse": 68 }
+              ]
+            }
+            """.trimIndent()
+
+        val payload = (BackupCodec.decode(legacyEmptyRecord) as BackupResult.Success).payload
+
+        assertEquals(1, payload.records.size)
+        assertEquals(68, payload.records.single().pulse)
     }
 
     @Test
