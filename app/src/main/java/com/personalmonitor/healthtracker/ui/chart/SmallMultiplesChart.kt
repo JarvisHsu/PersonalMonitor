@@ -204,7 +204,8 @@ fun SmallMultiplesChart(
                                 drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = center)
                                 drawCircle(color = item.color, radius = 2.2.dp.toPx(), center = center)
                             }
-                            // 标签抽稀：首末与极值优先；其余按画布等分位置补足；矩形绝不重叠。
+                            // 标签数量按画布宽度自适应：宽度够时全部标出（不再写死上限 8 个），
+                            // 放不下才抽稀——首末与极值优先，其余按画布等分位置补足，矩形绝不重叠。
                             val priorityIndices =
                                 setOf(
                                     item.points.indices.first(),
@@ -229,7 +230,7 @@ fun SmallMultiplesChart(
                                     candidates = candidates,
                                     canvasWidth = size.width,
                                     minGap = 4.dp.toPx(),
-                                    maxLabels = 8,
+                                    maxLabels = candidates.size,
                                 )
                             candidates.forEachIndexed { index, candidate ->
                                 if (!placements[index].draw) {

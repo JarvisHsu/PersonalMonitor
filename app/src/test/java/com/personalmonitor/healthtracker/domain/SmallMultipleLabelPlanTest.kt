@@ -112,4 +112,56 @@ class SmallMultipleLabelPlanTest {
         val placements = LabelLayout.planThinned(slots, canvasWidth = 0.0f)
         assertEquals(listOf(LabelPlacement(false, 0)), placements)
     }
+
+    @Test
+    fun `宽画布下 30 个点全部标出数值`() {
+        val canvasWidth = 2400.0f
+        val slots =
+            List(30) { index ->
+                LabelCandidate(
+                    x = 40.0f + index * 80.0f,
+                    width = 40.0f,
+                    priority = index == 0 || index == 29,
+                )
+            }
+        val placements =
+            LabelLayout.planThinned(
+                slots,
+                canvasWidth = canvasWidth,
+                minGap = 12.0f,
+                maxLabels = slots.size,
+            )
+
+        assertEquals(30, placements.count { it.draw })
+    }
+
+    @Test
+    fun `窄画布下 30 个点仍抽稀且两两不重叠`() {
+        val canvasWidth = 360.0f
+        val minGap = 6.0f
+        val slots =
+            List(30) { index ->
+                LabelCandidate(
+                    x = 12.0f + index * 12.0f,
+                    width = 24.0f,
+                    priority = index == 0 || index == 29,
+                )
+            }
+        val placements =
+            LabelLayout.planThinned(
+                slots,
+                canvasWidth = canvasWidth,
+                minGap = minGap,
+                maxLabels = slots.size,
+            )
+        val rects = drawnRects(slots, placements, canvasWidth)
+
+        assertTrue("至少保留 2 个标签，实际 ${rects.size}", rects.size >= 2)
+        assertTrue("窄画布不应全部标出，实际 ${rects.size}", rects.size < 30)
+        for (i in rects.indices) {
+            for (j in i + 1 until rects.size) {
+                assertTrue("标签重叠：${rects[i]} 与 ${rects[j]}", rects[j].first >= rects[i].second + minGap - 0.01f)
+            }
+        }
+    }
 }
