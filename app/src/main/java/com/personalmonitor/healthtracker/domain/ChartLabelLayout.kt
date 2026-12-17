@@ -18,6 +18,12 @@ object ChartLabelLayout {
     /** 时间轴最多显示 12 个日期（30 天视图也足够读出大致位置）。 */
     const val MAX_TIME_AXIS_LABELS = 12
 
+    /** 图表横轴左右留白（dp）：左侧数值轴 46 + 右侧 36。 */
+    const val CHART_AXIS_PADS_DP = 82f
+
+    /** 每个数据槽位的最小横向间距（dp）：再密点与标签就会压得不可读。 */
+    const val MIN_SLOT_WIDTH_DP = 24f
+
     /**
      * 聚合视图（按天/按周/按月）的等距横轴：按桶序号返回 0..1 的归一化位置。
      * 只有一个桶时居中；结果只取决于桶序号与桶数，与桶内代表记录的测量时刻无关。
@@ -28,6 +34,29 @@ object ChartLabelLayout {
     ): Float {
         if (count <= 1) return 0.5f
         return (index.toFloat() / (count - 1).toFloat()).coerceIn(0f, 1f)
+    }
+
+    /** 把槽位序号等距映射到 `[left, right]` 像素区间（报告图片 Canvas 与 App 图表复用同一口径）。 */
+    fun evenXPosition(
+        index: Int,
+        count: Int,
+        left: Float,
+        right: Float,
+    ): Float = left + (right - left) * evenXRatio(index, count)
+
+    /**
+     * 数据点密集时图表内容宽度（dp）：槽位间距不足 [minSlotWidthDp] 时按最小间距撑开，供横向滚动查看；
+     * 点数少到一屏放得下（或只有一个点）时返回视口宽度，不产生滚动。
+     */
+    fun chartContentWidthDp(
+        viewportWidthDp: Float,
+        slotCount: Int,
+        minSlotWidthDp: Float = MIN_SLOT_WIDTH_DP,
+        axisPadsDp: Float = CHART_AXIS_PADS_DP,
+    ): Float {
+        if (slotCount <= 1 || viewportWidthDp <= 0f) return viewportWidthDp
+        val needed = axisPadsDp + (slotCount - 1) * minSlotWidthDp
+        return maxOf(viewportWidthDp, needed)
     }
 
     /**

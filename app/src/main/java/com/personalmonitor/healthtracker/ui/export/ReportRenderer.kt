@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import com.personalmonitor.healthtracker.domain.ChartLabelLayout
 import com.personalmonitor.healthtracker.domain.ChartMath
 import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.LabelLayout
@@ -264,12 +265,13 @@ object ReportRenderer {
                 allValues,
                 if (reference != null) listOf(reference) else emptyList(),
             )
-        val startMillis = chart.first().measuredAt
-        val endMillis = chart.last().measuredAt
         val chartRight = 1032.0f
+        // 横轴按天（桶）等距排布（#45 / #36 同类）：横坐标只由槽位序号决定，与桶内代表记录的测量时刻无关
+        val bucketIndexByTime = chart.mapIndexed { index, row -> row.measuredAt to index }.toMap()
+        val bucketCount = chart.size
 
         fun xOf(value: Long): Float =
-            chartLeft + (ChartMath.timeToRatio(value, startMillis, endMillis) * (chartRight - chartLeft)).toFloat()
+            ChartLabelLayout.evenXPosition(bucketIndexByTime[value] ?: 0, bucketCount, chartLeft, chartRight)
 
         fun yOf(value: Double): Float =
             chartBottom - (ChartMath.valueToRatio(value, minValue, maxValue) * (chartBottom - chartTop)).toFloat()
@@ -411,6 +413,9 @@ object ReportRenderer {
         }
         val startMillis = chart.first().measuredAt
         val endMillis = chart.last().measuredAt
+        // 横轴按天（桶）等距排布（#45 / #36 同类）：四个子图共用同一套桶序号，相邻两天永远等距
+        val bucketIndexByTime = chart.mapIndexed { index, row -> row.measuredAt to index }.toMap()
+        val bucketCount = chart.size
         val namePaint = Paint(Paint.ANTI_ALIAS_FLAG)
         namePaint.color = COLOR_INK_MEDIUM
         namePaint.textSize = style.smallSize
@@ -442,7 +447,7 @@ object ReportRenderer {
             linePaint.strokeWidth = 3.0f
 
             val px: (Long) -> Float = { time ->
-                126.0f + (ChartMath.timeToRatio(time, startMillis, endMillis) * (922.0f - 126.0f)).toFloat()
+                ChartLabelLayout.evenXPosition(bucketIndexByTime[time] ?: 0, bucketCount, 126.0f, 922.0f)
             }
             val py: (Double) -> Float = { value ->
                 lineBottom - (ChartMath.valueToRatio(value, minValue, maxValue) * (lineBottom - lineTop)).toFloat()

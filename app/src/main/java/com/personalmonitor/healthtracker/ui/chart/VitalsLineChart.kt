@@ -2,14 +2,20 @@ package com.personalmonitor.healthtracker.ui.chart
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -124,26 +130,47 @@ fun VitalsLineChart(
                 normalValues = normalValues,
             )
         }
-        Canvas(
+        // 点数多到一屏放不下（竖屏 30 天等）时按最小槽间距撑开绘图区并横向滚动，不再把数据压进一屏
+        val rawSlotCount =
+            xAxis?.times?.size
+                ?: visibleSeries.flatMap { item -> item.points.map { point -> point.time } }.distinct().size
+        val slotCount = rawSlotCount.coerceAtLeast(1)
+        val scrollState = rememberScrollState()
+        BoxWithConstraints(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .then(if (fillHeight) Modifier.weight(1f) else Modifier.height(height.dp)),
         ) {
-            drawChart(
-                series = visibleSeries,
-                referenceLines = if (sharedAxis) referenceLines else emptyList(),
-                sharedAxis = sharedAxis,
-                axisUnit = axisUnit,
-                axisColor = axisColor,
-                labelColor = labelColor,
-                surfaceColor = surfaceColor,
-                textMeasurer = textMeasurer,
-                fontScale = fontScale,
-                showValues = showValues,
-                fillBetweenSeries = fillBetweenSeries,
-                xAxis = xAxis,
-            )
+            val contentWidth = ChartLabelLayout.chartContentWidthDp(maxWidth.value, slotCount).dp
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .horizontalScroll(scrollState),
+            ) {
+                Canvas(
+                    modifier =
+                        Modifier
+                            .width(contentWidth)
+                            .fillMaxHeight(),
+                ) {
+                    drawChart(
+                        series = visibleSeries,
+                        referenceLines = if (sharedAxis) referenceLines else emptyList(),
+                        sharedAxis = sharedAxis,
+                        axisUnit = axisUnit,
+                        axisColor = axisColor,
+                        labelColor = labelColor,
+                        surfaceColor = surfaceColor,
+                        textMeasurer = textMeasurer,
+                        fontScale = fontScale,
+                        showValues = showValues,
+                        fillBetweenSeries = fillBetweenSeries,
+                        xAxis = xAxis,
+                    )
+                }
+            }
         }
     }
 }
