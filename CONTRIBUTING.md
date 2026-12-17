@@ -62,7 +62,7 @@ Windows 上等价的一条命令：
 powershell -File scripts\verify.ps1
 ```
 
-基线：**73 个测试套件 / 590 个用例 / 0 失败**。用例数只增不减；确实要删，在 PR 里说明原因。
+基线：**74 个测试套件 / 606 个用例 / 0 失败**。用例数只增不减；确实要删，在 PR 里说明原因。
 
 CI 在每次 push 和 PR 上跑同样三步（外加 `lintDebug`），本地过了 CI 基本不会红。
 
@@ -103,7 +103,7 @@ PR 描述写清三件事：
    - APK 的 SHA-256（`certutil -hashfile <apk> SHA256`）
    - 如果包名或签名变了，必须明确写出「需先导出备份再卸载重装」
 7. **签名密钥不可更换**：换 key 会导致老用户无法覆盖安装。`keystore.properties` 与 `.jks` 只在本机保存，永不入库。
-8. 发布顺序：改版本号 → 更新 CHANGELOG → PR 合并 → 本地 `assembleRelease` 出签名包 → 打 tag 推送 → 创建 Release 并上传 APK。
+8. 发布顺序：改版本号 → 更新 CHANGELOG → **同步测试基线（`CONTRIBUTING.md` / `docs/DEVELOPMENT.md` 的套件数与用例数，与 `testDebugUnitTest` 结果一致）** → PR 合并 → 本地 `assembleRelease` 出签名包 → 打 tag 推送 → 创建 Release 并上传 APK。
 
 ## 需求与问题管理
 
