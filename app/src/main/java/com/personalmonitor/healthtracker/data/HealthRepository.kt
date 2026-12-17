@@ -1,5 +1,6 @@
 package com.personalmonitor.healthtracker.data
 
+import com.personalmonitor.healthtracker.domain.update.DataBaseline
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -47,4 +48,30 @@ class HealthRepository(
     }
 
     suspend fun recordCount(): Int = recordDao.count()
+
+    /** 安装前导出 JSON 备份 / 启动校验用：一次性拿全部记录（按主键升序）。 */
+    suspend fun getAllRecords(): List<VitalsRecordEntity> = recordDao.getAll()
+
+    /**
+     * 当前数据的升级基线：条数、历史区间端点、各指标非空计数。
+     *
+     * 全部由 SQL 聚合查询得出，不把具体读数带进 SharedPreferences。
+     */
+    suspend fun dataBaseline(
+        versionName: String,
+        versionCode: Int,
+        now: Long = System.currentTimeMillis(),
+    ): DataBaseline =
+        DataBaseline(
+            recordCount = recordDao.count(),
+            earliestMeasuredAt = recordDao.earliestMeasuredAt(),
+            latestMeasuredAt = recordDao.latestMeasuredAt(),
+            systolicCount = recordDao.systolicCount(),
+            diastolicCount = recordDao.diastolicCount(),
+            pulseCount = recordDao.pulseCount(),
+            weightCount = recordDao.weightCount(),
+            capturedAt = now,
+            appVersionName = versionName,
+            appVersionCode = versionCode,
+        )
 }

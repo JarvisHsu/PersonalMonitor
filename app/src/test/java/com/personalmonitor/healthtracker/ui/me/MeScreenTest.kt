@@ -17,6 +17,7 @@ import com.personalmonitor.healthtracker.data.HealthDatabase
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.ProfileEntity
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
+import com.personalmonitor.healthtracker.data.update.UpgradeAlert
 import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
@@ -141,6 +142,26 @@ class MeScreenTest {
     }
 
     @Test
+    fun `只剩一个反馈与建议入口`() {
+        render()
+
+        compose.onNodeWithText("反馈与建议").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("报告问题或提建议").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("反馈问题").assertDoesNotExist()
+        compose.onNodeWithText("功能建议").assertDoesNotExist()
+    }
+
+    @Test
+    fun `点反馈与建议触发打开弹窗的回调`() {
+        var opened = false
+        render(onOpenFeedback = { opened = true })
+
+        compose.onNodeWithText("反馈与建议").performScrollTo().performClick()
+
+        assertTrue("点击「反馈与建议」应触发 onOpenFeedback", opened)
+    }
+
+    @Test
     fun `记录不足 10 条时不显示备份提醒`() {
         seedRecords(9)
         render()
@@ -225,9 +246,45 @@ class MeScreenTest {
             .assertIsDisplayed()
     }
 
+    @Test
+    fun `检查更新入口显示当前版本与可更新版本`() {
+        render(currentVersionName = "1.8.3", currentVersionCode = 19, availableVersionName = "1.8.4")
+
+        compose.onNodeWithText("应用更新").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("检查更新").performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("当前版本 v1.8.3（19） · 可更新到 v1.8.4", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `升级后数据异常时顶部显示横幅与备份路径`() {
+        render(
+            upgradeAlert =
+                UpgradeAlert(
+                    message = "升级后数据校验异常，可恢复升级前备份",
+                    detail = "记录条数：升级前 10 条，现在 8 条",
+                    backupPath = "Download/PersonalMonitor/auto-backup-1.8.3-20261214-083000.json",
+                ),
+        )
+
+        compose.onNodeWithText("升级后数据校验异常，可恢复升级前备份").assertIsDisplayed()
+        compose.onNodeWithText("记录条数：升级前 10 条，现在 8 条").assertIsDisplayed()
+        compose
+            .onNodeWithText("Download/PersonalMonitor/auto-backup-1.8.3-20261214-083000.json", substring = true)
+            .assertIsDisplayed()
+        compose.onNodeWithText("去数据备份与恢复").assertIsDisplayed()
+    }
+
     private fun render(
         llmConfigured: Boolean = false,
         onOpenBackup: () -> Unit = {},
+        onOpenFeedback: () -> Unit = {},
+        currentVersionName: String = "1.8.3",
+        currentVersionCode: Int = 19,
+        availableVersionName: String? = null,
+        upgradeAlert: UpgradeAlert? = null,
     ) {
         compose.setContent {
             PersonalMonitorTheme {
@@ -238,6 +295,11 @@ class MeScreenTest {
                     onOpenExport = {},
                     onOpenBackup = onOpenBackup,
                     onOpenLlmSettings = {},
+                    onOpenFeedback = onOpenFeedback,
+                    currentVersionName = currentVersionName,
+                    currentVersionCode = currentVersionCode,
+                    availableVersionName = availableVersionName,
+                    upgradeAlert = upgradeAlert,
                     now = { NOW },
                 )
             }

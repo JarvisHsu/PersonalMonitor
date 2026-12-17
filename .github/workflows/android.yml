@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint 路 Test 路 Build
+    name: Lint / Test / Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +29,13 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Forbid destructive Room migration fallback
+        run: |
+          if grep -rn "fallbackToDestructiveMigration" app/src; then
+            echo "destructive fallback is forbidden"
+            exit 1
+          fi
 
       - name: Static analysis (ktlint)
         run: ./gradlew ktlintCheck

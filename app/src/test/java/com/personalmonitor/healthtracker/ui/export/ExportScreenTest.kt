@@ -24,7 +24,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /**
  * 导出页里不依赖系统能力的部分：标题、日期区间文案、按钮状态与空区间提示。
@@ -69,7 +72,7 @@ class ExportScreenTest {
         compose.onNodeWithText("导出报告").assertIsDisplayed()
         compose.onNodeWithText("开始 ", substring = true).assertIsDisplayed()
         compose.onNodeWithText("结束 ", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("该区间共 0 条记录，覆盖 0 天").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("该区间共 0 条记录，覆盖 7 天").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("该区间无记录").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("导出明细为 CSV（Excel 可打开）").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("导出明细为 CSV（Excel 可打开）").assertIsNotEnabled()
@@ -104,8 +107,47 @@ class ExportScreenTest {
         clickAllPreset()
         compose.onNodeWithText("开始 2026-06-15").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("结束 ", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("该区间共 1 条记录，覆盖 1 天").performScrollTo().assertIsDisplayed()
+        // 「全部」的结束日期是今天，覆盖天数据此计算；单日时才会是 1 天。
+        val expectedDays =
+            ChronoUnit
+                .DAYS
+                .between(TimeUtils.toLocalDateTime(FIXED_TIME).toLocalDate(), LocalDate.now())
+                .toInt() + 1
+        compose.onNodeWithText("该区间共 1 条记录，覆盖 $expectedDays 天").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("生成图片", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `近 7 天只有 6 天有记录时仍显示覆盖 7 天`() {
+        // 回归 #16：12-07 ~ 12-13 有 6 天各一条记录，区间文案必须说 7 天。
+        val today = LocalDate.now()
+        runBlocking {
+            (1..6).forEach { daysAgo ->
+                val measuredAt =
+                    TimeUtils.toEpochMillis(
+                        LocalDateTime.of(today.minusDays(daysAgo.toLong()), LocalTime.of(8, 0)),
+                    )
+                repository.addRecord(
+                    VitalsRecordEntity(
+                        measuredAt = measuredAt,
+                        systolic = 120,
+                        diastolic = 80,
+                        pulse = 70,
+                        weightKg = 70.0,
+                        createdAt = measuredAt,
+                    ),
+                )
+            }
+        }
+        render()
+
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose
+                .onAllNodesWithText("该区间共 6 条记录，覆盖 7 天")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.onNodeWithText("该区间共 6 条记录，覆盖 7 天").performScrollTo().assertIsDisplayed()
     }
 
     /**

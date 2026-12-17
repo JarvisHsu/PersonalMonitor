@@ -44,6 +44,14 @@ import com.personalmonitor.healthtracker.ui.trend.SampleMode
 import com.personalmonitor.healthtracker.ui.trend.TimeRange
 import com.personalmonitor.healthtracker.ui.trend.buildChartBundle
 
+/**
+ * 横屏全屏小多图每行的绘图带高度（dp）。
+ *
+ * 120dp 扣掉 Canvas 内顶部数值标签（约 12dp）与上下留白后仍有约 104dp，
+ * 满足「横屏每个子图绘图带 ≥ 100dp」；测试直接锁住这个常量与实测高度。
+ */
+internal const val FULLSCREEN_CHART_ROW_HEIGHT_DP = 120
+
 class ChartFullscreenActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -185,7 +193,9 @@ private fun FullscreenChart(
             SmallMultiplesChart(
                 series = chartBundle.series,
                 modifier = Modifier.fillMaxWidth().weight(1.0f),
-                rowHeight = 82,
+                // 每个子图固定 120dp 绘图带：4 行约 600dp，横屏一屏放不下，
+                // 正好用纵向滚动查看，不再把 4 行压进一屏。
+                rowHeight = FULLSCREEN_CHART_ROW_HEIGHT_DP,
             )
         } else if (chartBundle.totalPoints < 2) {
             VitalsLineChart(

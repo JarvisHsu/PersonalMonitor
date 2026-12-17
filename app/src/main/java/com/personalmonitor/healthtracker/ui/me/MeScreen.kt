@@ -36,9 +36,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.personalmonitor.healthtracker.BuildConfig
 import com.personalmonitor.healthtracker.data.BackupStampStore
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.ProfileEntity
+import com.personalmonitor.healthtracker.data.update.UpdatePrefs
+import com.personalmonitor.healthtracker.data.update.UpgradeAlert
 import com.personalmonitor.healthtracker.domain.HealthRules
 import kotlinx.coroutines.launch
 
@@ -50,6 +53,13 @@ fun MeScreen(
     onOpenExport: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenLlmSettings: () -> Unit,
+    onOpenFeedback: () -> Unit = {},
+    currentVersionName: String = BuildConfig.VERSION_NAME,
+    currentVersionCode: Int = BuildConfig.VERSION_CODE,
+    availableVersionName: String? = null,
+    upgradeAlert: UpgradeAlert? = null,
+    onOpenUpdate: () -> Unit = {},
+    updateRefreshKey: Int = 0,
     modifier: Modifier = Modifier,
     now: () -> Long = System::currentTimeMillis,
 ) {
@@ -59,6 +69,10 @@ fun MeScreen(
     // 从备份页返回时本页会重新进入组合，这里重新读时间戳，提醒随之消失
     val lastBackupAt = remember(context) { BackupStampStore(context).load() }
     val backupReminder = backupReminderText(records.size, lastBackupAt, now())
+    // 手动检查更新后返回本页：updateRefreshKey 变化会重新读一次已发现的版本
+    val storedAvailableVersion =
+        remember(context, updateRefreshKey) { UpdatePrefs(context).availableRelease()?.versionName }
+    val updateAvailableVersion = availableVersionName ?: storedAvailableVersion
     var name by remember(profile.name) { mutableStateOf(profile.name) }
     var height by remember(profile.heightCm) {
         mutableStateOf(HealthRules.formatOneDecimal(profile.heightCm))
@@ -83,6 +97,50 @@ fun MeScreen(
             style = MaterialTheme.typography.titleLarge,
         )
         Spacer(Modifier.height(14.dp))
+        if (upgradeAlert != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                    ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = upgradeAlert.message,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    if (upgradeAlert.detail.isNotBlank()) {
+                        Text(
+                            text = upgradeAlert.detail,
+                            modifier = Modifier.padding(top = 6.dp),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Text(
+                        text = "升级前备份：" + (upgradeAlert.backupPath ?: "未记录路径"),
+                        modifier = Modifier.padding(top = 6.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        text = "去数据备份与恢复",
+                        modifier =
+                            Modifier
+                                .clickable(onClick = onOpenBackup)
+                                .padding(top = 8.dp, bottom = 4.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors =
@@ -257,6 +315,37 @@ fun MeScreen(
                     },
                     onOpenLlmSettings,
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                EntryRow("反馈与建议", "报告问题或提建议", onOpenFeedback)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "应用更新",
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(4.dp))
+                EntryRow(
+                    "检查更新",
+                    buildString {
+                        append("当前版本 v").append(currentVersionName)
+                        append("（").append(currentVersionCode).append("）")
+                        if (!updateAvailableVersion.isNullOrBlank()) {
+                            append(" · 可更新到 v").append(updateAvailableVersion)
+                        }
+                    },
+                    onOpenUpdate,
+                )
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -303,7 +392,10 @@ fun MeScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "所有记录仅保存在本机，应用不申请网络权限，数据不会上传到任何服务器。卸载应用会同时清除全部数据。",
+                    text =
+                        "所有记录仅保存在本机。只有大模型录入与检查更新会联网：前者只发送你粘贴的文字，" +
+                            "后者只请求 GitHub 的公开版本信息、请求只带 User-Agent；记录不会上传到任何服务器。" +
+                            "卸载应用会同时清除全部数据。",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )

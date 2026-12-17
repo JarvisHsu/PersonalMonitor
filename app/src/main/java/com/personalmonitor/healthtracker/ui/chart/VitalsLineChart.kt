@@ -31,6 +31,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.personalmonitor.healthtracker.domain.ChartLabelLayout
 import com.personalmonitor.healthtracker.domain.ChartMath
 import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.LabelLayout
@@ -38,7 +39,6 @@ import com.personalmonitor.healthtracker.domain.LabelSlot
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import com.personalmonitor.healthtracker.ui.theme.SeverityDanger
 import com.personalmonitor.healthtracker.ui.theme.SeverityNormal
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 data class ChartPoint(
@@ -425,35 +425,34 @@ private fun DrawScope.drawChart(
                 )
             }
         }
-        val maxLabels = if (plotWidth < 700f) 8 else 14
-        val labelsPerSeries = (maxLabels / series.size.coerceAtLeast(1)).coerceAtLeast(3)
-        val shownLabels =
-            labels.filter { label ->
-                val sameSeries = labels.filter { it.seriesIndex == label.seriesIndex }
-                if (sameSeries.size <= labelsPerSeries) {
-                    true
-                } else {
-                    sameSeries.indexOf(label) % ceil(sameSeries.size.toDouble() / labelsPerSeries).toInt() == 0
-                }
-            }
+        // 按画布宽度决定密度：点数多时尽量多标，点数 ≤15 时全部标注。
+        // 间距用 6dp 而不是 6px，否则高密度屏上标签几乎贴在一起。
         val placements =
-            LabelLayout.plan(
-                shownLabels.map { LabelSlot(it.x, it.seriesIndex, it.width) },
-                6f,
+            LabelLayout.planDense(
+                slots = labels.map { LabelSlot(it.x, it.seriesIndex, it.width) },
+                plotWidth = plotWidth,
+                minGap = 6.dp.toPx(),
             )
         val rowHeight =
             textMeasurer
                 .measure(text = "0", style = valueTextStyle)
                 .size.height
                 .toInt() + 1.dp.toPx()
-        shownLabels.forEachIndexed { index, valueLabel ->
+        labels.forEachIndexed { index, valueLabel ->
             val placement = placements[index]
             if (placement.draw) {
                 val layout = textMeasurer.measure(text = valueLabel.text, style = valueTextStyle)
                 val textWidth = layout.size.width.toInt()
                 val textHeight = layout.size.height.toInt()
-                val textTop = valueLabel.y - 11.dp.toPx() - textHeight - placement.layer * rowHeight
-                if (textTop >= topPad && textTop <= bottomEdge) {
+                val aboveTop = valueLabel.y - 11.dp.toPx() - textHeight - placement.layer * rowHeight
+                // 顶部放不下时放到点下方：30 天视图里高值点不会整条标签被裁掉。
+                val textTop =
+                    if (aboveTop >= topPad) {
+                        aboveTop
+                    } else {
+                        valueLabel.y + 12.dp.toPx() + placement.layer * rowHeight
+                    }
+                if (textTop >= topPad && textTop <= bottomEdge - textHeight) {
                     val textLeft = (valueLabel.x - textWidth / 2f).coerceIn(leftPad, rightEdge - textWidth)
                     drawRoundRect(
                         color = surfaceColor.copy(alpha = 0.82f),
@@ -471,37 +470,26 @@ private fun DrawScope.drawChart(
     }
     val times = allPoints.map { it.time }.distinct().sorted()
     if (times.size >= 2) {
-        val indices =
-            if (times.size <= 5) {
-                times.indices.toList()
-            } else {
-                listOf(
-                    0,
-                    times.size / 4,
-                    times.size / 2,
-                    times.size * 3 / 4,
-                    times.size - 1,
-                ).distinct()
-            }
-        var lastRight = Float.NEGATIVE_INFINITY
-        for (index in indices) {
-            val time = times[index]
-            val layout =
+        val labelLayouts =
+            times.map { time ->
                 textMeasurer.measure(
                     text = TimeUtils.formatMonthDay(time),
                     style = axisTextStyle,
                 )
-            val textWidth = layout.size.width.toInt()
-            val textLeft =
-                (xOf(maxTime, minTime, leftPad, plotWidth, time) - textWidth / 2f)
-                    .coerceIn(leftPad - leftPad / 2, rightEdge - textWidth)
-            if (textLeft >= 6.dp.toPx() + lastRight) {
-                drawText(
-                    textLayoutResult = layout,
-                    topLeft = Offset(textLeft, bottomEdge + 6.dp.toPx()),
-                )
-                lastRight = textLeft + textWidth
             }
+        val axisPlacements =
+            ChartLabelLayout.planTimeAxis(
+                xPositions = times.map { time -> xOf(maxTime, minTime, leftPad, plotWidth, time) },
+                labelWidths = labelLayouts.map { it.size.width.toFloat() },
+                plotLeft = leftPad / 2f,
+                plotRight = rightEdge,
+                minGap = 6.dp.toPx(),
+            )
+        axisPlacements.forEach { placement ->
+            drawText(
+                textLayoutResult = labelLayouts[placement.index],
+                topLeft = Offset(placement.left, bottomEdge + 6.dp.toPx()),
+            )
         }
     }
 }

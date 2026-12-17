@@ -8,7 +8,7 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
-// 发布签名材料放在仓库外（E:\Workspace\.keys），密码存在不入库的 keystore.properties 里。
+// 发布签名材料放在仓库外（D:\Workspace\.keys），密码存在不入库的 keystore.properties 里。
 // 两者都不存在时（例如 CI、新克隆的仓库）照常构建，只是产出未签名的 release 包。
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties =
@@ -40,8 +40,8 @@ android {
                 .toInt()
 
         // 版本号与原发布版一致；后续迭代在这里递增
-        versionCode = 17
-        versionName = "1.8.1"
+        versionCode = 20
+        versionName = "1.8.4"
 
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -89,6 +89,8 @@ android {
 
     buildFeatures {
         compose = true
+        // 反馈弹窗要读 versionName / versionCode，AGP 8 起需显式开启
+        buildConfig = true
     }
 
     packaging {

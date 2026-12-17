@@ -31,9 +31,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +48,7 @@ import com.personalmonitor.healthtracker.data.LlmConfigStore
 import com.personalmonitor.healthtracker.data.ProfileEntity
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
 import com.personalmonitor.healthtracker.domain.HealthRules
+import com.personalmonitor.healthtracker.domain.SaveFeedback
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import com.personalmonitor.healthtracker.domain.VitalsValidator
 import com.personalmonitor.healthtracker.ui.common.EditRecordDialog
@@ -57,6 +60,7 @@ import com.personalmonitor.healthtracker.ui.common.VitalsForm
 import com.personalmonitor.healthtracker.ui.common.VitalsFormState
 import com.personalmonitor.healthtracker.ui.common.parseOptionalDouble
 import com.personalmonitor.healthtracker.ui.common.parseOptionalInt
+import com.personalmonitor.healthtracker.ui.common.refreshDefaultMeasurementTime
 import com.personalmonitor.healthtracker.ui.llm.QuickFillDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -71,9 +75,11 @@ fun RecordScreen(
     onOpenHistory: () -> Unit,
     onOpenImport: () -> Unit,
     onOpenLlmSettings: () -> Unit,
+    onOpenTrend: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val keyboardController = LocalSoftwareKeyboardController.current
     var todayStart by remember { mutableStateOf(TimeUtils.daysAgoStart(1)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -101,7 +107,8 @@ fun RecordScreen(
             allRecords.firstOrNull { it.weightKg != null }?.weightKg
         }
 
-    var form by remember { mutableStateOf(VitalsFormState()) }
+    // 旋转 / Activity 重建时保留尚未提交的输入，避免用户重新填写。
+    var form by rememberSaveable(stateSaver = VitalsFormState.Saver) { mutableStateOf(VitalsFormState()) }
     var error by remember { mutableStateOf<String?>(null) }
     var showTimePicker by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<VitalsRecordEntity?>(null) }
@@ -113,7 +120,8 @@ fun RecordScreen(
 
     LaunchedEffect(saveMessage) {
         if (saveMessage != null) {
-            delay(2600)
+            // 保存提示上带「去趋势页看看」操作，停留 4 秒，避免还没点到就消失。
+            delay(4000)
             saveMessage = null
         }
     }
@@ -122,6 +130,17 @@ fun RecordScreen(
         if (undoRecord != null) {
             delay(8000)
             undoRecord = null
+        }
+    }
+
+    // 默认测量时间：表单还空着时每分钟跟随当前时间刷新；用户一旦填过数值或手动改过时间就停住。
+    // 旧行为是页面打开时取一次 now，停留几分钟再保存会记成旧时刻（issue #19 第 4 项）。
+    LaunchedEffect(form.hasUserEdits) {
+        if (!form.hasUserEdits) {
+            while (true) {
+                delay(DEFAULT_TIME_REFRESH_MILLIS)
+                form = refreshDefaultMeasurementTime(form, System.currentTimeMillis())
+            }
         }
     }
 
@@ -201,8 +220,15 @@ fun RecordScreen(
                                                 periodTag = form.period,
                                             ),
                                         )
+                                        // 保存成功先收起软键盘，否则下方「已保存」提示与今天的记录都被挡住。
+                                        keyboardController?.hide()
                                         form = VitalsFormState()
-                                        saveMessage = "已保存 " + TimeUtils.formatTime(savedAt) + " · " + summary
+                                        saveMessage =
+                                            SaveFeedback.message(
+                                                measuredAt = savedAt,
+                                                now = System.currentTimeMillis(),
+                                                summary = summary,
+                                            )
                                     }
                                 }
                             }
@@ -289,6 +315,9 @@ fun RecordScreen(
         saveMessage?.let { message ->
             UndoBar(
                 message = message,
+                // 首次记录后的轻提示：不弹窗、不改布局，点一下就能去看趋势。
+                actionLabel = "去趋势页看看 →",
+                onAction = onOpenTrend,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -317,7 +346,7 @@ fun RecordScreen(
                 initialMillis = form.measuredAt,
                 onDismiss = { showTimePicker = false },
                 onConfirm = { millis ->
-                    form = form.copy(measuredAt = millis)
+                    form = form.copy(measuredAt = millis, timeManuallySet = true)
                     showTimePicker = false
                 },
             )
@@ -363,6 +392,7 @@ fun RecordScreen(
                             pulse = parsed.pulse?.toString() ?: current.pulse,
                             weight = parsed.weightKg?.let { HealthRules.formatOneDecimal(it) } ?: current.weight,
                             measuredAt = parsed.measuredAt ?: current.measuredAt,
+                            timeManuallySet = current.timeManuallySet || parsed.measuredAt != null,
                         )
                     showQuickFill = false
                     error = null
@@ -433,3 +463,6 @@ private fun GreetingText(text: String) {
         )
     }
 }
+
+/** 空表单时默认测量时间的刷新间隔：一分钟一次，页面显示精确到分钟，足够跟手。 */
+private const val DEFAULT_TIME_REFRESH_MILLIS = 60_000L

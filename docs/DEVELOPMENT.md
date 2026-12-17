@@ -3,7 +3,7 @@
 协作流程（拉分支、提 PR、rebase、合并前检查）见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
 
 给要在这个仓库里改功能的人（包括未来的自己）。先说结论：**改代码前先看测试**，
-`app/src/test/` 里已经按层放了 412 个用例，每一层都有各自的写法。
+`app/src/test/` 里已经按层放了 590 个用例，每一层都有各自的写法。
 
 ## 一、改一个功能，动哪几个文件
 
@@ -69,9 +69,9 @@ CI（`.github/workflows/android.yml`）就是这三步 + 打 tag 时出 release 
 
 ## 五、已知问题与决策记录
 
-改行为之前先看 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)：里面有 25 条「现状 / 影响 / 建议」，其中一部分
-是产品语义问题（聚合代表值、分享文案、去重口径），不要顺手改——改了会改变用户既有数据的展示。
-已修复的 12 条也都留了回归测试，可以直接当范例。
+改行为之前先看 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)：里面有 24 条「现状 / 影响 / 建议」，其中一部分
+是产品语义问题（分享文案、去重口径），不要顺手改——改了会改变用户既有数据的展示。
+已修复的 13 条也都留了回归测试，可以直接当范例。
 
 ## 六、发布
 
@@ -79,27 +79,35 @@ CI（`.github/workflows/android.yml`）就是这三步 + 打 tag 时出 release 
 2. 打 tag：`git tag v1.9.0 && git push origin v1.9.0`
 3. CI 的 `release` job 会产出 `app-release-unsigned.apk`
 
-正式发布走本地签名（见下一节），签名后的 APK 放进 `releases/` 供直接下载。CI 的自动签名还没开通：
-需要把 keystore 与密码放进仓库 Secrets（`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` /
-`KEY_PASSWORD`），再打开 workflow 末尾注释掉的发布步骤。
+正式发布走本地签名（见下一节），签名后的 APK 作为 GitHub Release 附件分发（`releases/` 目录从 1.8.2 起
+不再存 APK）。CI 的自动签名还没开通：需要把 keystore 与密码放进仓库 Secrets（`KEYSTORE_BASE64` /
+`KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`），再打开 workflow 末尾注释掉的发布步骤。
 
 ### 签名与发版
 
-- **keystore 位置**：`E:\Workspace\.keys\personalmonitor.jks`（仓库外），alias `personalmonitor`，
-  RSA 4096，有效期 10,000 天（至 2054-04-30），证书主体 `CN=PersonalMonitor, O=PersonalMonitor, C=CN`。
-- **密码只写在仓库根目录的 `keystore.properties`**，该文件已被 `.gitignore` 排除；不要提交、不要贴进
-  issue / 日志 / 截图。`app/build.gradle.kts` 只读这个文件，没有硬编码任何密码。
+- **keystore 位置**：`D:\Workspace\.keys\personalmonitor-release.jks`（仓库外），alias `personalmonitor`，
+  RSA 4096，有效期 10,000 天，证书主体 `CN=PersonalMonitor, O=PersonalMonitor, C=CN`，
+  证书 SHA-256 `1D:B1:7A:2E:09:3A:F4:F5:04:BF:75:64:EC:D3:6A:79:BE:8A:70:F1:6E:D9:44:78:1B:34:6B:BE:C3:F7:7B:44`。
+- **签名历史（重要）**：1.8.1–1.8.3 由旧 keystore `personalmonitor.jks` 签名（证书 SHA-256
+  `4D:58:DC:57:A1:DB:D4:3D:7A:28:00:E2:17:8E:3D:7F:1A:8A:C3:D0:FB:2F:73:2E:E8:1B:14:24:0A:BC:B4:31`），
+  其密码已丢失、无法继续使用；2026-12-17 起（1.8.4 及以后）改用上面的新 keystore。
+  **签名不同 → 1.8.3 及以前版本无法覆盖安装到 1.8.4+，应用内更新也会因签名校验失败而装不上**。
+  发布这类签名变更的版本时，Release 说明与 README 必须写明：先在旧版「我的 → 数据备份与恢复」导出备份，
+  卸载旧版，装好新版后再导入备份。
+- **密码只写在仓库根目录的 `keystore.properties`**（`D:\Workspace\.keys\keystore.properties` 有备份），
+  该文件已被 `.gitignore` 排除；不要提交、不要贴进 issue / 日志 / 截图。
+  `app/build.gradle.kts` 只读这个文件，没有硬编码任何密码。
 - **丢失即无法升级**：Android 只允许同签名的 APK 覆盖安装。keystore 或密码一旦丢失，已装用户只能
   卸载重装（本机数据丢失），或者换包名重新发布。请另存到密码管理器或离线介质。
 - 出包（必须始终用同一把 keystore）：
 
   ```powershell
   # keystore.properties（不入库）
-  # storeFile=E:\\Workspace\\.keys\\personalmonitor.jks
+  # storeFile=D:/Workspace/.keys/personalmonitor-release.jks
   # storePassword=…
   # keyAlias=personalmonitor
   # keyPassword=…
-  $env:JAVA_HOME='E:\Workspace\.tools\jdk17'
+  $env:JAVA_HOME='D:\Applications\jdk17'
   ./gradlew :app:assembleRelease
   # 产物：app/build/outputs/apk/release/app-release.apk（已签名）
   ```
@@ -112,5 +120,6 @@ CI（`.github/workflows/android.yml`）就是这三步 + 打 tag 时出 release 
   # Signer #1 certificate DN: CN=PersonalMonitor, O=PersonalMonitor, C=CN
   ```
 
-- 发布：复制为 `releases/PersonalMonitor-v<version>.apk`，在 `releases/README.md` 里更新版本、大小、
-  SHA-256（`certutil -hashfile <apk> SHA256`）与安装说明。
+- 发布：把签名 APK 上传为 GitHub Release 附件，文件名 `PersonalMonitor-v<version>.apk`，在
+  `releases/README.md` 里更新版本、大小、SHA-256（`certutil -hashfile <apk> SHA256`）与安装说明；
+  签名有变更时必须在 Release 说明里注明「需先导出备份再卸载重装」。

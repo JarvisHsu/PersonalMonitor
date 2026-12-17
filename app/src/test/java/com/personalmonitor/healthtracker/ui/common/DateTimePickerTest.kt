@@ -6,10 +6,10 @@ import org.junit.Test
 import java.time.LocalDateTime
 
 /**
- * 列表里「今天 / 昨天 / N 天前 / 具体日期」的换算规则。
+ * 列表里「今天 / 昨天 / 前天 / 大前天 / N 天前 / 具体日期」的换算规则。
  *
- * 这两个函数是纯函数（显式传 `now`），一并把 1 天与 31 天的分界锁住——
- * 界值错一天，用户就会看到「昨天」显示成日期或反过来。
+ * 用词已统一到 [com.personalmonitor.healthtracker.domain.RelativeDayLabel]（issue #19 第 5 项），
+ * 这里锁住 UI 两个入口的包装函数，1 天与 31 天的分界同样不能错。
  */
 class DateTimePickerTest {
     private val now = millisOf(LocalDateTime.of(2026, 6, 15, 10, 30))
@@ -35,8 +35,14 @@ class DateTimePickerTest {
     }
 
     @Test
-    fun `两到三十天显示 N 天前`() {
-        assertEquals("2 天前 09:05", compactDate(daysAgo(2), now))
+    fun `前天与大前天用中文词加时刻`() {
+        assertEquals("前天 09:05", compactDate(daysAgo(2), now))
+        assertEquals("大前天 09:05", compactDate(daysAgo(3), now))
+    }
+
+    @Test
+    fun `四到三十天显示 N 天前`() {
+        assertEquals("4 天前 09:05", compactDate(daysAgo(4), now))
         assertEquals("30 天前 09:05", compactDate(daysAgo(30), now))
     }
 
@@ -54,10 +60,12 @@ class DateTimePickerTest {
     // ---- groupDateTitle：只有日期 ----
 
     @Test
-    fun `分组标题今天昨天与 N 天前`() {
+    fun `分组标题今天昨天前天大前天与 N 天前`() {
         assertEquals("今天", groupDateTitle(daysAgo(0), now))
         assertEquals("昨天", groupDateTitle(daysAgo(1), now))
-        assertEquals("2 天前", groupDateTitle(daysAgo(2), now))
+        assertEquals("前天", groupDateTitle(daysAgo(2), now))
+        assertEquals("大前天", groupDateTitle(daysAgo(3), now))
+        assertEquals("10 天前", groupDateTitle(daysAgo(10), now))
         assertEquals("30 天前", groupDateTitle(daysAgo(30), now))
     }
 
