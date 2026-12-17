@@ -26,9 +26,9 @@ captures/
 *.keystore
 keystore.properties
 !debug.keystore
-# 仓库外的密钥目录（E:\Workspace\.keys），防止被误拷贝进来
+# 仓库外的密钥目录（D:\Workspace\.keys），防止被误拷贝进来
 .keys/
-E:/Workspace/.keys/
+D:/Workspace/.keys/
 
 # Logs / temp
 *.log

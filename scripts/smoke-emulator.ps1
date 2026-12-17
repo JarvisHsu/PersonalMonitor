@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
 $sdk = $env:ANDROID_HOME
-if (-not $sdk) { $sdk = 'E:\Workspace\.tools\android-sdk' }
+if (-not $sdk) { $sdk = 'D:\Applications\android-sdk' }
 $adb = Join-Path $sdk 'platform-tools\adb.exe'
 $emu = Join-Path $sdk 'emulator\emulator.exe'
 $serial = 'emulator-5554'
