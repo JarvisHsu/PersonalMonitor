@@ -51,6 +51,7 @@ import com.personalmonitor.healthtracker.ui.chart.ChartFullscreenActivity
 import com.personalmonitor.healthtracker.ui.chart.ChartSeries
 import com.personalmonitor.healthtracker.ui.chart.SmallMultiplesChart
 import com.personalmonitor.healthtracker.ui.chart.VitalsLineChart
+import com.personalmonitor.healthtracker.ui.common.rememberToday
 import com.personalmonitor.healthtracker.ui.theme.SeverityAttention
 import com.personalmonitor.healthtracker.ui.theme.SeverityDanger
 import com.personalmonitor.healthtracker.ui.theme.SeverityNormal
@@ -63,6 +64,7 @@ private const val CHART_HEIGHT_DP = 260
 fun TrendScreen(
     repository: HealthRepository,
     modifier: Modifier = Modifier,
+    clock: () -> Long = { System.currentTimeMillis() },
 ) {
     val context = LocalContext.current
     val allRecords by repository.allRecords.collectAsState(emptyList())
@@ -70,7 +72,9 @@ fun TrendScreen(
     var range by remember { mutableStateOf(TimeRange.WEEK) }
     var sampleMode by remember { mutableStateOf(SampleMode.DAILY) }
     val sortedRecords = remember(allRecords) { allRecords.sortedBy { it.measuredAt } }
-    val startMillis = remember(range) { range.startMillis() }
+    // 跨过 0 点后回到页面就按新日期重算「近 7 天 / 近 30 天」的起点
+    val today = rememberToday(clock)
+    val startMillis = remember(range, today) { range.startMillis(clock()) }
     val rangeRecords =
         remember(sortedRecords, startMillis) {
             sortedRecords.filter { it.measuredAt >= startMillis }

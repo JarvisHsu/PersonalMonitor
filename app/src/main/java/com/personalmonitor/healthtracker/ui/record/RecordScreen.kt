@@ -24,7 +24,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,9 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.LlmConfigStore
 import com.personalmonitor.healthtracker.data.ProfileEntity
@@ -61,6 +57,7 @@ import com.personalmonitor.healthtracker.ui.common.VitalsFormState
 import com.personalmonitor.healthtracker.ui.common.parseOptionalDouble
 import com.personalmonitor.healthtracker.ui.common.parseOptionalInt
 import com.personalmonitor.healthtracker.ui.common.refreshDefaultMeasurementTime
+import com.personalmonitor.healthtracker.ui.common.rememberToday
 import com.personalmonitor.healthtracker.ui.llm.QuickFillDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -77,23 +74,12 @@ fun RecordScreen(
     onOpenLlmSettings: () -> Unit,
     onOpenTrend: () -> Unit,
     modifier: Modifier = Modifier,
+    clock: () -> Long = { System.currentTimeMillis() },
 ) {
     val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
-    var todayStart by remember { mutableStateOf(TimeUtils.daysAgoStart(1)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer =
-            LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    todayStart = TimeUtils.daysAgoStart(1)
-                }
-            }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
+    val today = rememberToday(clock)
+    val todayStart = remember(today) { TimeUtils.startOfDay(today) }
 
     val todayRecords by remember(todayStart) {
         repository.allRecords.map { records ->
@@ -139,7 +125,7 @@ fun RecordScreen(
         if (!form.hasUserEdits) {
             while (true) {
                 delay(DEFAULT_TIME_REFRESH_MILLIS)
-                form = refreshDefaultMeasurementTime(form, System.currentTimeMillis())
+                form = refreshDefaultMeasurementTime(form, clock())
             }
         }
     }
@@ -216,7 +202,7 @@ fun RecordScreen(
                                                 diastolic = diastolic,
                                                 pulse = pulse,
                                                 weightKg = weight,
-                                                createdAt = System.currentTimeMillis(),
+                                                createdAt = clock(),
                                                 periodTag = form.period,
                                             ),
                                         )
@@ -226,7 +212,7 @@ fun RecordScreen(
                                         saveMessage =
                                             SaveFeedback.message(
                                                 measuredAt = savedAt,
-                                                now = System.currentTimeMillis(),
+                                                now = clock(),
                                                 summary = summary,
                                             )
                                     }
