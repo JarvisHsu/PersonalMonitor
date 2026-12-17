@@ -57,11 +57,24 @@ enum class TimeRange(
         }
 }
 
+/**
+ * 聚合视图（按天 / 按周 / 按月）的等距横轴。
+ *
+ * [times] 是每个桶的代表记录时间（按桶先后升序），[labels] 是与之一一对应的桶标签；
+ * 数据点的横坐标按它在 [times] 里的下标等距排布，不再按真实时刻线性映射。
+ * 为 null 时表示「所有测量」原始视图，仍按真实时间线性排布。
+ */
+data class ChartXAxis(
+    val times: List<Long>,
+    val labels: List<String>,
+)
+
 data class ChartBundle(
     val series: List<ChartSeries>,
     val sharedAxis: Boolean,
     val axisUnit: String,
     val referenceLines: List<ReferenceLine>,
+    val xAxis: ChartXAxis? = null,
 ) {
     val totalPoints: Int
         get() = series.sumOf { it.points.size }
@@ -87,7 +100,17 @@ fun buildChartBundle(
     metric: ChartMetric,
     records: List<VitalsRecordEntity>,
     dark: Boolean = false,
+    bucket: DailyAggregator.Grouping? = null,
 ): ChartBundle {
+    // 聚合视图的横轴按桶等距排布；原始视图（bucket == null）继续按真实时间线性映射
+    val xAxis =
+        bucket?.let { grouping ->
+            ChartXAxis(
+                times = records.map { it.measuredAt },
+                labels = records.map { DailyAggregator.bucketLabel(it.measuredAt, grouping) },
+            )
+        }
+
     fun seriesOf(
         name: String,
         color: Color,
@@ -118,6 +141,7 @@ fun buildChartBundle(
                 true,
                 "mmHg",
                 systolicReferenceLines,
+                xAxis,
             )
 
         ChartMetric.DIASTOLIC ->
@@ -129,6 +153,7 @@ fun buildChartBundle(
                     ReferenceLine(80.0, "舒张压 80", SeverityNormal),
                     ReferenceLine(90.0, "舒张压 90", SeverityDanger),
                 ),
+                xAxis,
             )
 
         ChartMetric.BLOOD_PRESSURE ->
@@ -142,6 +167,7 @@ fun buildChartBundle(
                     ReferenceLine(120.0, "", SeverityNormal),
                     ReferenceLine(80.0, "", SeverityNormal),
                 ),
+                xAxis,
             )
 
         ChartMetric.PULSE ->
@@ -153,6 +179,7 @@ fun buildChartBundle(
                     ReferenceLine(60.0, "下限 60", SeverityNormal),
                     ReferenceLine(100.0, "上限 100", SeverityDanger),
                 ),
+                xAxis,
             )
 
         ChartMetric.WEIGHT ->
@@ -161,6 +188,7 @@ fun buildChartBundle(
                 true,
                 "kg",
                 emptyList(),
+                xAxis,
             )
 
         ChartMetric.ALL ->
@@ -169,6 +197,7 @@ fun buildChartBundle(
                 false,
                 "",
                 emptyList(),
+                xAxis,
             )
     }
 }

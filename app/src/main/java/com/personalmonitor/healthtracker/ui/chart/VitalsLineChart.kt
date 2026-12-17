@@ -39,6 +39,7 @@ import com.personalmonitor.healthtracker.domain.LabelSlot
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import com.personalmonitor.healthtracker.ui.theme.SeverityDanger
 import com.personalmonitor.healthtracker.ui.theme.SeverityNormal
+import com.personalmonitor.healthtracker.ui.trend.ChartXAxis
 import kotlin.math.roundToInt
 
 data class ChartPoint(
@@ -79,6 +80,7 @@ fun VitalsLineChart(
     showValues: Boolean = true,
     fillHeight: Boolean = false,
     fillBetweenSeries: Boolean = false,
+    xAxis: ChartXAxis? = null,
 ) {
     val visibleSeries = series.filter { it.points.isNotEmpty() }
     if (visibleSeries.isEmpty()) {
@@ -140,6 +142,7 @@ fun VitalsLineChart(
                 fontScale = fontScale,
                 showValues = showValues,
                 fillBetweenSeries = fillBetweenSeries,
+                xAxis = xAxis,
             )
         }
     }
@@ -227,6 +230,7 @@ private fun DrawScope.drawChart(
     fontScale: Float,
     showValues: Boolean,
     fillBetweenSeries: Boolean,
+    xAxis: ChartXAxis? = null,
 ) {
     fun xOf(
         maxTime: Long,
@@ -273,6 +277,18 @@ private fun DrawScope.drawChart(
     val allPoints = series.flatMap { it.points }
     val minTime = allPoints.minOf { it.time }
     val maxTime = allPoints.maxOf { it.time }
+    // 聚合视图（xAxis != null）：横坐标按桶序号等距排布；原始视图仍按真实时间线性映射
+    val xSlotByTime = xAxis?.times?.withIndex()?.associate { it.value to it.index }
+    val xSlotCount = xAxis?.times?.size ?: 0
+
+    fun xFor(time: Long): Float {
+        if (xAxis != null && xSlotCount > 0) {
+            val slot = xSlotByTime?.get(time) ?: 0
+            return leftPad + plotWidth * ChartLabelLayout.evenXRatio(slot, xSlotCount)
+        }
+        return xOf(maxTime, minTime, leftPad, plotWidth, time)
+    }
+
     val axisRange =
         if (sharedAxis) {
             ChartMath.niceRange(allPoints.map { it.value }, referenceLines.map { it.value }, 5)
@@ -343,7 +359,7 @@ private fun DrawScope.drawChart(
         if (chartSeries.points.size >= 2) {
             val path = Path()
             chartSeries.points.forEachIndexed { index, point ->
-                val x = xOf(maxTime, minTime, leftPad, plotWidth, point.time)
+                val x = xFor(point.time)
                 val y = pointsY[index]
                 if (index == 0) {
                     path.moveTo(x, y)
@@ -358,7 +374,7 @@ private fun DrawScope.drawChart(
             )
         }
         chartSeries.points.forEachIndexed { index, point ->
-            val center = Offset(xOf(maxTime, minTime, leftPad, plotWidth, point.time), pointsY[index])
+            val center = Offset(xFor(point.time), pointsY[index])
             drawCircle(
                 color = surfaceColor,
                 radius = 3.6.dp.toPx(),
@@ -381,7 +397,7 @@ private fun DrawScope.drawChart(
         ) {
             val path = Path()
             firstSeries.points.forEachIndexed { index, point ->
-                val x = xOf(maxTime, minTime, leftPad, plotWidth, point.time)
+                val x = xFor(point.time)
                 val y = yForSeries(valueRange, bottomEdge, plotHeight, point.value, firstSeries.points)
                 if (index == 0) {
                     path.moveTo(x, y)
@@ -392,7 +408,7 @@ private fun DrawScope.drawChart(
             for (index in secondSeries.points.size - 1 downTo 0) {
                 val point = secondSeries.points[index]
                 path.lineTo(
-                    xOf(maxTime, minTime, leftPad, plotWidth, point.time),
+                    xFor(point.time),
                     yForSeries(valueRange, bottomEdge, plotHeight, point.value, secondSeries.points),
                 )
             }
@@ -416,7 +432,7 @@ private fun DrawScope.drawChart(
                         .toInt()
                 labels.add(
                     ValueLabel(
-                        x = xOf(maxTime, minTime, leftPad, plotWidth, point.time),
+                        x = xFor(point.time),
                         y = seriesY[seriesIndex][pointIndex],
                         text = text,
                         width = width.toFloat(),
@@ -468,18 +484,21 @@ private fun DrawScope.drawChart(
             }
         }
     }
-    val times = allPoints.map { it.time }.distinct().sorted()
+    val times = xAxis?.times ?: allPoints.map { it.time }.distinct().sorted()
     if (times.size >= 2) {
+        val labelTexts =
+            xAxis?.labels?.takeIf { it.size == times.size }
+                ?: times.map { TimeUtils.formatMonthDay(it) }
         val labelLayouts =
-            times.map { time ->
+            labelTexts.map { text ->
                 textMeasurer.measure(
-                    text = TimeUtils.formatMonthDay(time),
+                    text = text,
                     style = axisTextStyle,
                 )
             }
         val axisPlacements =
             ChartLabelLayout.planTimeAxis(
-                xPositions = times.map { time -> xOf(maxTime, minTime, leftPad, plotWidth, time) },
+                xPositions = times.map { time -> xFor(time) },
                 labelWidths = labelLayouts.map { it.size.width.toFloat() },
                 plotLeft = leftPad / 2f,
                 plotRight = rightEdge,

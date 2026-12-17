@@ -39,6 +39,7 @@ import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.LabelCandidate
 import com.personalmonitor.healthtracker.domain.LabelLayout
 import com.personalmonitor.healthtracker.domain.TimeUtils
+import com.personalmonitor.healthtracker.ui.trend.ChartXAxis
 
 /** 日期轴高度。 */
 private val SmallMultipleAxisHeight = 16.dp
@@ -48,6 +49,7 @@ fun SmallMultiplesChart(
     series: List<ChartSeries>,
     modifier: Modifier = Modifier,
     rowHeight: Int = 96,
+    xAxis: ChartXAxis? = null,
 ) {
     val visibleSeries = series.filter { it.points.isNotEmpty() }
     if (visibleSeries.isEmpty()) {
@@ -70,7 +72,9 @@ fun SmallMultiplesChart(
         val times = visibleSeries.flatMap { item -> item.points.map { point -> point.time } }
         val minTime = times.min()
         val maxTime = times.max()
-        val sortedTimes = times.distinct().sorted()
+        val sortedTimes = xAxis?.times ?: times.distinct().sorted()
+        val xSlotByTime = xAxis?.times?.withIndex()?.associate { it.value to it.index }
+        val xSlotCount = xAxis?.times?.size ?: 0
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
             // 横屏全屏（高度有界）时不再按可用高度均分：4 行均分后每行只剩约 20dp，
             // 再高的波动也会被压平。每个子图固定用 rowHeight（调用方传 120dp），
@@ -156,7 +160,10 @@ fun SmallMultiplesChart(
                             val scale = ChartMath.subplotScale(item.points.map { point -> point.value })
 
                             fun xOf(time: Long): Float =
-                                if (maxTime == minTime) {
+                                if (xAxis != null && xSlotCount > 0) {
+                                    val slot = xSlotByTime?.get(time) ?: 0
+                                    left + chartWidth * ChartLabelLayout.evenXRatio(slot, xSlotCount)
+                                } else if (maxTime == minTime) {
                                     left + chartWidth / 2.0f
                                 } else {
                                     val ratio = (time - minTime).toDouble() / (maxTime - minTime).toDouble()
@@ -257,10 +264,13 @@ fun SmallMultiplesChart(
                 val axisTextStyle = TextStyle(color = labelColor, fontSize = (fontScale * 9.0f).sp)
                 // 与单指标大图共用同一套按宽度自适应的日期标签规划。
                 // 旧实现固定取 0/1/4、1/2、3/4、末尾 5 个点，30 天横屏也只有 5 个日期。
+                val axisLabelTexts =
+                    xAxis?.labels?.takeIf { it.size == sortedTimes.size }
+                        ?: sortedTimes.map { TimeUtils.formatMonthDay(it) }
                 val axisLabelLayouts =
-                    sortedTimes.map {
+                    axisLabelTexts.map { text ->
                         textMeasurer.measure(
-                            TimeUtils.formatMonthDay(it),
+                            text,
                             axisTextStyle,
                         )
                     }
@@ -270,6 +280,7 @@ fun SmallMultiplesChart(
                         labelWidths = axisLabelLayouts.map { it.size.width.toFloat() },
                         plotWidth = axisPlotWidth,
                         minGap = axisMinGap,
+                        evenSpacing = xAxis != null,
                     )
                 Canvas(
                     modifier =
@@ -318,6 +329,7 @@ internal fun planSmallMultipleTimeAxis(
     plotWidth: Float,
     minGap: Float,
     maxLabels: Int = ChartLabelLayout.MAX_TIME_AXIS_LABELS,
+    evenSpacing: Boolean = false,
 ): List<AxisLabelPlacement> {
     if (times.isEmpty() || times.size != labelWidths.size || plotWidth <= 0f) {
         return emptyList()
@@ -326,8 +338,10 @@ internal fun planSmallMultipleTimeAxis(
     val maxTime = times.last()
     val span = (maxTime - minTime).toDouble()
     val xPositions =
-        times.map { time ->
-            if (span <= 0.0) {
+        times.mapIndexed { index, time ->
+            if (evenSpacing) {
+                plotWidth * ChartLabelLayout.evenXRatio(index, times.size)
+            } else if (span <= 0.0) {
                 plotWidth / 2.0f
             } else {
                 (((time - minTime) / span) * plotWidth).toFloat()

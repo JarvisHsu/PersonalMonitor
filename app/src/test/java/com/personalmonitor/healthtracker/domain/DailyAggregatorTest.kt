@@ -255,4 +255,18 @@ class DailyAggregatorTest {
         assertEquals(70.2, merged[0].weightKg!!, 1.0E-9)
         assertEquals(70.0, merged[1].weightKg!!, 1.0E-9)
     }
+
+    @Test
+    fun `bucketLabel 取桶归属日期，与桶内时刻无关`() {
+        val sundayNight = local(3, 15, 23, 59)
+        val mondayMorning = local(3, 16, 8)
+
+        assertEquals("03-15", DailyAggregator.bucketLabel(sundayNight, DailyAggregator.Grouping.DAY))
+        assertEquals("03-16", DailyAggregator.bucketLabel(mondayMorning, DailyAggregator.Grouping.DAY))
+        // 按周：同一周的任意时刻都取该周周一的日期
+        assertEquals("03-09", DailyAggregator.bucketLabel(sundayNight, DailyAggregator.Grouping.WEEK))
+        assertEquals("03-16", DailyAggregator.bucketLabel(local(3, 17, 9), DailyAggregator.Grouping.WEEK))
+        // 按月：yyyy-MM
+        assertEquals("2026-03", DailyAggregator.bucketLabel(sundayNight, DailyAggregator.Grouping.MONTH))
+    }
 }
