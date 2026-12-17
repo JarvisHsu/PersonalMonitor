@@ -165,4 +165,22 @@ class ChartLabelLayoutTest {
         assertEquals(0.0f, ChartLabelLayout.evenXRatio(-1, 5), 0f)
         assertEquals(1.0f, ChartLabelLayout.evenXRatio(9, 5), 0f)
     }
+
+    @Test
+    fun `evenXPosition 把槽位等距映射到绘制区间`() {
+        assertEquals(126.0f, ChartLabelLayout.evenXPosition(0, 3, 126.0f, 922.0f), 0.01f)
+        assertEquals(524.0f, ChartLabelLayout.evenXPosition(1, 3, 126.0f, 922.0f), 0.01f)
+        assertEquals(922.0f, ChartLabelLayout.evenXPosition(2, 3, 126.0f, 922.0f), 0.01f)
+    }
+
+    @Test
+    fun `点数密集时图表内容宽度按最小槽间距撑开`() {
+        // 30 个点：左右留白 82 + 29*24 = 778dp，竖屏 360dp 需要横向滚动
+        assertEquals(778.0f, ChartLabelLayout.chartContentWidthDp(360.0f, 30), 0.01f)
+        // 横屏全屏约 800dp 放得下，不滚动
+        assertEquals(800.0f, ChartLabelLayout.chartContentWidthDp(800.0f, 30), 0.01f)
+        // 点数少时取视口宽度
+        assertEquals(360.0f, ChartLabelLayout.chartContentWidthDp(360.0f, 7), 0.01f)
+        assertEquals(360.0f, ChartLabelLayout.chartContentWidthDp(360.0f, 1), 0.01f)
+    }
 }
