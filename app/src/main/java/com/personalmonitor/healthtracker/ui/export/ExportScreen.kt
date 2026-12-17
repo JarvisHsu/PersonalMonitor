@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +58,11 @@ import com.personalmonitor.healthtracker.domain.CsvExporter
 import com.personalmonitor.healthtracker.domain.ReportBuilder
 import com.personalmonitor.healthtracker.domain.ReportChart
 import com.personalmonitor.healthtracker.domain.TimeUtils
+import com.personalmonitor.healthtracker.ui.common.rememberToday
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneOffset
 
 @Composable
@@ -70,12 +71,22 @@ fun ExportScreen(
     profile: ProfileEntity,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    clock: () -> Long = { System.currentTimeMillis() },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val records by repository.allRecords.collectAsState(emptyList())
-    var startDate by remember { mutableStateOf(LocalDate.now().minusDays(6)) }
-    var endDate by remember { mutableStateOf(LocalDate.now()) }
+    val today = rememberToday(clock)
+    var startDate by remember { mutableStateOf(today.minusDays(6)) }
+    var endDate by remember { mutableStateOf(today) }
+    // 只跟随今天的「默认近 7 天」窗口：用户手动改过日期后就不再自动跳
+    var rangeFollowsToday by remember { mutableStateOf(true) }
+    LaunchedEffect(today) {
+        if (rangeFollowsToday) {
+            startDate = today.minusDays(6)
+            endDate = today
+        }
+    }
     var pickingStart by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -247,16 +258,18 @@ fun ExportScreen(
                     ) {
                         TextButton(
                             onClick = {
-                                endDate = LocalDate.now()
-                                startDate = LocalDate.now().minusDays(6)
+                                rangeFollowsToday = false
+                                endDate = today
+                                startDate = today.minusDays(6)
                             },
                         ) {
                             Text("近 7 天", softWrap = false, maxLines = 1)
                         }
                         TextButton(
                             onClick = {
-                                endDate = LocalDate.now()
-                                startDate = LocalDate.now().minusDays(29)
+                                rangeFollowsToday = false
+                                endDate = today
+                                startDate = today.minusDays(29)
                             },
                         ) {
                             Text("近 30 天", softWrap = false, maxLines = 1)
@@ -265,8 +278,9 @@ fun ExportScreen(
                             onClick = {
                                 val earliest = records.minOfOrNull { it.measuredAt }
                                 if (earliest != null) {
+                                    rangeFollowsToday = false
                                     startDate = TimeUtils.toLocalDateTime(earliest).toLocalDate()
-                                    endDate = LocalDate.now()
+                                    endDate = today
                                 }
                             },
                         ) {
@@ -402,6 +416,7 @@ fun ExportScreen(
                         val selectedMillis = datePickerState.selectedDateMillis
                         if (selectedMillis != null) {
                             val date = Instant.ofEpochMilli(selectedMillis).atZone(ZoneOffset.UTC).toLocalDate()
+                            rangeFollowsToday = false
                             if (isPickingStart) {
                                 startDate = date
                             } else {
