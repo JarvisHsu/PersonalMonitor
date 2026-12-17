@@ -95,7 +95,7 @@ fun BackupScreen(
                         backupStampStore.markBackedUp()
                         report("已导出 ${result.getOrThrow()} 条记录", false)
                     } else {
-                        report("导出失败：${failure.message ?: "未知错误"}", true)
+                        report("导出失败：写入备份文件出错，请重试", true)
                     }
                 }
             }
@@ -311,7 +311,8 @@ fun BackupScreen(
             text = {
                 val size = payload.records.size
                 val profileText = payload.profile?.let { "，档案：${it.name} / ${it.heightCm} cm" } ?: ""
-                Text("备份文件包含 $size 条记录$profileText。\n\n合并：保留现有记录，只补充备份里没有的。\n覆盖：先清空现有全部记录，再导入备份。")
+                val droppedNotice = if (payload.profileDropped) "\n备份里的档案信息无效，档案未恢复。" else ""
+                Text("备份文件包含 $size 条记录$profileText。$droppedNotice\n\n合并：保留现有记录，只补充备份里没有的。\n覆盖：先清空现有全部记录，再导入备份。")
             },
         )
     }

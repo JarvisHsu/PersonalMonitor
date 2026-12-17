@@ -116,7 +116,7 @@ class BackupCodecTest {
     @Test
     fun `decode 缺少版本号时给出专门文案`() {
         val noVersion = """{"app":"personal-monitor","records":[]}"""
-        val zeroVersion = """{"version":0,"records":[]}"""
+        val zeroVersion = """{"app":"personal-monitor","version":0,"records":[]}"""
 
         assertEquals("备份文件缺少版本信息，可能不是本应用导出的", failureOf(BackupCodec.decode(noVersion)))
         assertEquals("备份文件缺少版本信息，可能不是本应用导出的", failureOf(BackupCodec.decode(zeroVersion)))
@@ -137,9 +137,9 @@ class BackupCodecTest {
 
     @Test
     fun `decode 缺少记录列表时给出专门文案`() {
-        val noRecordsKey = """{"version":1}"""
-        val recordsIsString = """{"version":1,"records":"oops"}"""
-        val recordsIsObject = """{"version":1,"records":{}}"""
+        val noRecordsKey = """{"app":"personal-monitor","version":1}"""
+        val recordsIsString = """{"app":"personal-monitor","version":1,"records":"oops"}"""
+        val recordsIsObject = """{"app":"personal-monitor","version":1,"records":{}}"""
 
         assertEquals("备份文件里没有记录列表", failureOf(BackupCodec.decode(noRecordsKey)))
         assertEquals("备份文件里没有记录列表", failureOf(BackupCodec.decode(recordsIsString)))
@@ -149,7 +149,7 @@ class BackupCodecTest {
     @Test
     fun `decode 空记录数组返回空列表而不是失败`() {
         // 空备份由界面层再提示一次（BackupScreen 会显示「备份文件里没有记录」）
-        val payload = payloadOf(BackupCodec.decode("""{"version":1,"records":[]}"""))
+        val payload = payloadOf(BackupCodec.decode("""{"app":"personal-monitor","version":1,"records":[]}"""))
 
         assertTrue(payload.records.isEmpty())
         assertNull(payload.profile)
@@ -162,7 +162,7 @@ class BackupCodecTest {
     fun `decode 跳过 measuredAt 非法的条目`() {
         val text =
             """
-            {"version":1,"records":[
+            {"app":"personal-monitor","version":1,"records":[
               {"measuredAt":0,"pulse":70},
               {"measuredAt":-5,"pulse":70},
               1,
@@ -185,8 +185,8 @@ class BackupCodecTest {
     fun `decode 把缺失或 null 的指标解析为 null`() {
         val text =
             """
-            {"version":1,"records":[
-              {"measuredAt":1000,"systolic":null,"diastolic":null,"pulse":null,"weightKg":null,"periodTag":""}
+            {"app":"personal-monitor","version":1,"records":[
+              {"measuredAt":1000,"systolic":null,"diastolic":null,"pulse":70,"weightKg":null,"periodTag":""}
             ]}
             """.trimIndent()
 
@@ -194,35 +194,99 @@ class BackupCodecTest {
 
         assertNull(record.systolic)
         assertNull(record.diastolic)
-        assertNull(record.pulse)
+        assertEquals(70, record.pulse)
         assertNull(record.weightKg)
         assertNull(record.periodTag)
     }
 
     @Test
-    fun `decode 只在姓名与身高都有效时还原档案`() {
-        val profileJson = """{"name":"张三","heightCm":175.0}"""
-        val valid = payloadOf(BackupCodec.decode("""{"version":1,"records":[],"profile":$profileJson}"""))
-        assertEquals(sampleProfile, valid.profile)
+    fun `decode 丢弃没有任何指标的记录`() {
+        val text =
+            """
+            {"app":"personal-monitor","version":1,"records":[
+              {"measuredAt":1000,"periodTag":"WAKE"},
+              {"measuredAt":2000,"systolic":null,"weightKg":null,"periodTag":"BEFORE_SLEEP"},
+              {"measuredAt":3000,"pulse":80}
+            ]}
+            """.trimIndent()
 
-        // 姓名空白 / 身高缺失 / 身高为 0 时静默丢弃，不报错
-        val blankNameJson = """{"name":" ","heightCm":175}"""
-        assertNull(payloadOf(BackupCodec.decode("""{"version":1,"records":[],"profile":$blankNameJson}""")).profile)
-        val noHeightJson = """{"name":"张三"}"""
-        assertNull(payloadOf(BackupCodec.decode("""{"version":1,"records":[],"profile":$noHeightJson}""")).profile)
-        val zeroHeightJson = """{"name":"张三","heightCm":0}"""
-        assertNull(payloadOf(BackupCodec.decode("""{"version":1,"records":[],"profile":$zeroHeightJson}""")).profile)
+        val records = payloadOf(BackupCodec.decode(text)).records
+
+        assertEquals(1, records.size)
+        assertEquals(3000L, records.single().measuredAt)
+        assertEquals(80, records.single().pulse)
     }
 
     @Test
-    fun `decode 对非法数值不做校验（缺陷记录）`() {
-        // JSONObject.optInt("abc") 返回 0、optDouble("abc") 返回 NaN，decode 原样收下（见回报）
-        val text = """{"version":1,"records":[{"measuredAt":1000,"systolic":"abc","weightKg":"abc"}]}"""
+    fun `decode 只在姓名与身高都有效时还原档案，无效档案标记 profileDropped`() {
+        val prefix = """{"app":"personal-monitor","version":1,"records":[],"profile":"""
+        val profileJson = """{"name":"张三","heightCm":175.0}"""
+        val valid = payloadOf(BackupCodec.decode(prefix + profileJson + "}"))
+        assertEquals(sampleProfile, valid.profile)
+        assertFalse(valid.profileDropped)
 
-        val record = payloadOf(BackupCodec.decode(text)).records.single()
+        // 姓名空白 / 身高缺失 / 身高为 0 时丢弃档案，同时通过 profileDropped 告诉界面提示「档案未恢复」
+        val blankNameJson = """{"name":" ","heightCm":175}"""
+        val blank = payloadOf(BackupCodec.decode(prefix + blankNameJson + "}"))
+        assertNull(blank.profile)
+        assertTrue(blank.profileDropped)
+        val noHeightJson = """{"name":"张三"}"""
+        val noHeight = payloadOf(BackupCodec.decode(prefix + noHeightJson + "}"))
+        assertNull(noHeight.profile)
+        assertTrue(noHeight.profileDropped)
+        val zeroHeightJson = """{"name":"张三","heightCm":0}"""
+        val zeroHeight = payloadOf(BackupCodec.decode(prefix + zeroHeightJson + "}"))
+        assertNull(zeroHeight.profile)
+        assertTrue(zeroHeight.profileDropped)
+    }
 
-        assertEquals(0, record.systolic)
-        assertTrue(record.weightKg!!.isNaN())
+    @Test
+    fun `decode 非法数值按缺失处理，越界值也被丢弃`() {
+        val text =
+            """
+            {"app":"personal-monitor","version":1,"records":[
+              {"measuredAt":1000,"systolic":"abc","diastolic":90,"weightKg":"abc"},
+              {"measuredAt":2000,"systolic":"70","diastolic":400,"pulse":1000,"weightKg":-1}
+            ]}
+            """.trimIndent()
+
+        val records = payloadOf(BackupCodec.decode(text)).records
+
+        // 第一条：非法字符串按缺失，合法的舒张压保留
+        assertEquals(1, records.size)
+        val first = records.single()
+        assertEquals(1000L, first.measuredAt)
+        assertNull(first.systolic)
+        assertNull(first.weightKg)
+        assertEquals(90, first.diastolic)
+        // 第二条：数字字符串（非 JSON 数字）/ 越界值全被判非法 → 没有任何指标 → 整条丢弃
+    }
+
+    @Test
+    fun `decode 拒绝缺少或错误 app 标识的文件`() {
+        val noApp = """{"version":1,"records":[]}"""
+        val wrongApp = """{"app":"other-app","version":1,"records":[]}"""
+
+        assertEquals("这不是本应用导出的备份文件", failureOf(BackupCodec.decode(noApp)))
+        assertEquals("这不是本应用导出的备份文件", failureOf(BackupCodec.decode(wrongApp)))
+    }
+
+    @Test
+    fun `encode 跳过非有限体重且不抛异常`() {
+        val records =
+            listOf(
+                record(measuredAt = 1_000L, systolic = 120, weightKg = Double.NaN, createdAt = 1_000L),
+                record(measuredAt = 2_000L, weightKg = Double.POSITIVE_INFINITY, createdAt = 2_000L),
+            )
+
+        val root = JSONObject(BackupCodec.encode(null, records, fixedNow))
+
+        val first = root.getJSONArray("records").getJSONObject(0)
+        assertEquals(120, first.getInt("systolic"))
+        assertFalse(first.has("weightKg"))
+        val second = root.getJSONArray("records").getJSONObject(1)
+        assertFalse(second.has("weightKg"))
+        assertFalse(second.has("systolic"))
     }
 
     // ---- 合并去重 ----
