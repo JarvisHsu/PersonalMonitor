@@ -95,6 +95,8 @@ class SmallMultiplesChartTest {
         compose.onNodeWithTag("chart-scroll").assert(hasScrollAction())
         compose.onNodeWithTag("chart-canvas-体重").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("chart-canvas-体重").assertHeightIsAtLeast(100.dp)
+        // 时间轴固定在底部：滚到最后一个子图后仍可见
+        compose.onNodeWithTag("chart-axis").assertIsDisplayed()
     }
 
     @Test

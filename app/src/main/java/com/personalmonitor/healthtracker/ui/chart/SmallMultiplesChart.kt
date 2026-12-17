@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -91,228 +93,251 @@ fun SmallMultiplesChart(
                 } else {
                     Modifier
                 }
-            Column(
-                modifier =
-                    contentModifier
-                        .fillMaxWidth()
-                        .testTag("chart-scroll"),
-            ) {
-                visibleSeries.forEach { item ->
-                    // 窄屏 + 大字号下，固定宽度的左右两列会把中间的图表压得只剩很窄一条，
-                    // 右侧「min~max」还会被 72dp 定宽裁掉；改成标题行 + 整宽图表。
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(modifier = Modifier.size(7.dp).background(item.color, CircleShape))
-                            Text(
-                                text = item.name,
-                                modifier = Modifier.padding(start = 4.dp),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                            Spacer(modifier = Modifier.weight(1f))
-                            val values = item.points.map { point -> point.value }
-                            Text(
-                                text =
-                                    HealthRules.formatOneDecimal(values.min()) +
-                                        "~" + HealthRules.formatOneDecimal(values.max()),
-                                modifier = Modifier.padding(start = 6.dp),
-                                color = labelColor,
-                                style = MaterialTheme.typography.labelSmall,
-                                softWrap = false,
-                                maxLines = 1,
-                            )
-                        }
-                        Canvas(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(canvasHeight)
-                                    .testTag("chart-canvas-" + item.name),
-                        ) {
-                            val left = 4.dp.toPx()
-                            val right = 4.dp.toPx()
-                            val chartWidth = size.width - left - right
-                            if (chartWidth <= 0.0f) {
-                                return@Canvas
-                            }
-                            val valueStyle =
-                                TextStyle(
-                                    color = item.color,
-                                    fontSize = ((if (item.points.size > 6) 8.0f else 9.0f) * fontScale).sp,
-                                )
-                            // 顶部只为一行数值标签留位置。原来固定留 18dp，横屏里绘图带只剩约 9dp，
-                            // 再大的波动也会被压成一条直线；这里按实际文本高度动态预留。
-                            val labelHeight =
-                                textMeasurer
-                                    .measure("0", valueStyle)
-                                    .size.height
-                                    .toFloat() + 1.dp.toPx()
-                            val top = labelHeight + 2.dp.toPx()
-                            val bottom = 2.dp.toPx()
-                            val chartHeight = size.height - top - bottom
-                            if (chartHeight < 2.dp.toPx()) {
-                                return@Canvas
-                            }
-                            // 每个子图用自己的 min~max 独立归一化，不能共用血压量程。
-                            val scale = ChartMath.subplotScale(item.points.map { point -> point.value })
-
-                            fun xOf(time: Long): Float =
-                                if (xAxis != null && xSlotCount > 0) {
-                                    val slot = xSlotByTime?.get(time) ?: 0
-                                    left + chartWidth * ChartLabelLayout.evenXRatio(slot, xSlotCount)
-                                } else if (maxTime == minTime) {
-                                    left + chartWidth / 2.0f
-                                } else {
-                                    val ratio = (time - minTime).toDouble() / (maxTime - minTime).toDouble()
-                                    left + (ratio * chartWidth).toFloat()
-                                }
-
-                            fun yOf(value: Double): Float =
-                                top + chartHeight - (scale.ratio(value) * chartHeight).toFloat()
-
-                            listOf(scale.min, scale.max).forEach { value ->
-                                val y = yOf(value)
-                                drawLine(
-                                    color = gridColor,
-                                    start = Offset(left, y),
-                                    end = Offset(left + chartWidth, y),
-                                    strokeWidth = 1.0f,
-                                )
-                            }
-                            val path = Path()
-                            item.points.forEachIndexed { index, point ->
-                                val x = xOf(point.time)
-                                val y = yOf(point.value)
-                                if (index == 0) {
-                                    path.moveTo(x, y)
-                                } else {
-                                    path.lineTo(x, y)
-                                }
-                            }
-                            if (item.points.size >= 2) {
-                                drawPath(
-                                    path = path,
-                                    color = item.color,
-                                    style = Stroke(width = 1.8.dp.toPx()),
-                                )
-                            }
-                            item.points.forEach { point ->
-                                val center = Offset(xOf(point.time), yOf(point.value))
-                                drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = center)
-                                drawCircle(color = item.color, radius = 2.2.dp.toPx(), center = center)
-                            }
-                            // 标签数量按画布宽度自适应：宽度够时全部标出（不再写死上限 8 个），
-                            // 放不下才抽稀——首末与极值优先，其余按画布等分位置补足，矩形绝不重叠。
-                            val priorityIndices =
-                                setOf(
-                                    item.points.indices.first(),
-                                    item.points.indices.last(),
-                                    item.points.indices.minByOrNull { index -> item.points[index].value }!!,
-                                    item.points.indices.maxByOrNull { index -> item.points[index].value }!!,
-                                )
-                            val candidates =
-                                item.points.mapIndexed { index, point ->
-                                    LabelCandidate(
-                                        x = xOf(point.time),
-                                        width =
-                                            textMeasurer
-                                                .measure(HealthRules.formatOneDecimal(point.value), valueStyle)
-                                                .size.width
-                                                .toFloat(),
-                                        priority = priorityIndices.contains(index),
-                                    )
-                                }
-                            val placements =
-                                LabelLayout.planThinned(
-                                    candidates = candidates,
-                                    canvasWidth = size.width,
-                                    minGap = 4.dp.toPx(),
-                                    maxLabels = candidates.size,
-                                )
-                            candidates.forEachIndexed { index, candidate ->
-                                if (!placements[index].draw) {
-                                    return@forEachIndexed
-                                }
-                                val layout =
-                                    textMeasurer.measure(
-                                        HealthRules.formatOneDecimal(item.points[index].value),
-                                        valueStyle,
-                                    )
-                                val textWidth = layout.size.width.toFloat()
-                                val textHeight = layout.size.height.toFloat()
-                                val x = (candidate.x - textWidth / 2.0f).coerceIn(0.0f, size.width - textWidth)
-                                val y =
-                                    (yOf(item.points[index].value) - textHeight - 2.dp.toPx())
-                                        .coerceAtLeast(0.0f)
-                                drawRoundRect(
-                                    color = surfaceColor.copy(alpha = 0.85f),
-                                    topLeft = Offset(x - 2.dp.toPx(), y - 1.dp.toPx()),
-                                    size =
-                                        Size(
-                                            width = textWidth + 4.dp.toPx(),
-                                            height = textHeight + 2.dp.toPx(),
-                                        ),
-                                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
-                                )
-                                drawText(textLayoutResult = layout, topLeft = Offset(x, y))
-                            }
-                        }
-                    }
-                }
-                val axisTextStyle = TextStyle(color = labelColor, fontSize = (fontScale * 9.0f).sp)
-                // 与单指标大图共用同一套按宽度自适应的日期标签规划。
-                // 旧实现固定取 0/1/4、1/2、3/4、末尾 5 个点，30 天横屏也只有 5 个日期。
-                val axisLabelTexts =
-                    xAxis?.labels?.takeIf { it.size == sortedTimes.size }
-                        ?: sortedTimes.map { TimeUtils.formatMonthDay(it) }
-                val axisLabelLayouts =
-                    axisLabelTexts.map { text ->
-                        textMeasurer.measure(
-                            text,
-                            axisTextStyle,
-                        )
-                    }
-                val axisPlacements =
-                    planSmallMultipleTimeAxis(
-                        times = sortedTimes,
-                        labelWidths = axisLabelLayouts.map { it.size.width.toFloat() },
-                        plotWidth = axisPlotWidth,
-                        minGap = axisMinGap,
-                        evenSpacing = xAxis != null,
+            val axisTextStyle = TextStyle(color = labelColor, fontSize = (fontScale * 9.0f).sp)
+            val axisLabelTexts =
+                xAxis?.labels?.takeIf { it.size == sortedTimes.size }
+                    ?: sortedTimes.map { TimeUtils.formatMonthDay(it) }
+            val axisLabelLayouts =
+                axisLabelTexts.map { text ->
+                    textMeasurer.measure(
+                        text,
+                        axisTextStyle,
                     )
-                Canvas(
+                }
+            val axisPlacements =
+                planSmallMultipleTimeAxis(
+                    times = sortedTimes,
+                    labelWidths = axisLabelLayouts.map { it.size.width.toFloat() },
+                    plotWidth = axisPlotWidth,
+                    minGap = axisMinGap,
+                    evenSpacing = xAxis != null,
+                )
+            // 横屏全屏（高度有界）时：子图区滚动 + 时间轴固定贴在底部，首屏/滚动中都看得到日期；
+            // 竖屏趋势页（高度无界，由父级滚动）沿用「子图 → 时间轴 → 时间点数」。
+            Box(modifier = Modifier.fillMaxWidth().then(if (scrollable) Modifier.fillMaxHeight() else Modifier)) {
+                Column(
                     modifier =
-                        Modifier
+                        contentModifier
                             .fillMaxWidth()
-                            // 与上方整宽图表的左右 4dp 内边距对齐，日期刻度不再左右缩进
-                            .padding(horizontal = 4.dp)
-                            .height(SmallMultipleAxisHeight),
+                            .then(if (scrollable) Modifier.padding(bottom = SmallMultipleAxisHeight) else Modifier)
+                            .testTag("chart-scroll"),
                 ) {
-                    axisPlacements.forEach { placement ->
-                        drawText(
-                            textLayoutResult = axisLabelLayouts[placement.index],
-                            topLeft = Offset(placement.left, 0.0f),
+                    visibleSeries.forEach { item ->
+                        // 窄屏 + 大字号下，固定宽度的左右两列会把中间的图表压得只剩很窄一条，
+                        // 右侧「min~max」还会被 72dp 定宽裁掉；改成标题行 + 整宽图表。
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(modifier = Modifier.size(7.dp).background(item.color, CircleShape))
+                                Text(
+                                    text = item.name,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                Spacer(modifier = Modifier.weight(1f))
+                                val values = item.points.map { point -> point.value }
+                                Text(
+                                    text =
+                                        HealthRules.formatOneDecimal(values.min()) +
+                                            "~" + HealthRules.formatOneDecimal(values.max()),
+                                    modifier = Modifier.padding(start = 6.dp),
+                                    color = labelColor,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    softWrap = false,
+                                    maxLines = 1,
+                                )
+                            }
+                            Canvas(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(canvasHeight)
+                                        .testTag("chart-canvas-" + item.name),
+                            ) {
+                                val left = 4.dp.toPx()
+                                val right = 4.dp.toPx()
+                                val chartWidth = size.width - left - right
+                                if (chartWidth <= 0.0f) {
+                                    return@Canvas
+                                }
+                                val valueStyle =
+                                    TextStyle(
+                                        color = item.color,
+                                        fontSize = ((if (item.points.size > 6) 8.0f else 9.0f) * fontScale).sp,
+                                    )
+                                // 顶部只为一行数值标签留位置。原来固定留 18dp，横屏里绘图带只剩约 9dp，
+                                // 再大的波动也会被压成一条直线；这里按实际文本高度动态预留。
+                                val labelHeight =
+                                    textMeasurer
+                                        .measure("0", valueStyle)
+                                        .size.height
+                                        .toFloat() + 1.dp.toPx()
+                                val top = labelHeight + 2.dp.toPx()
+                                val bottom = 2.dp.toPx()
+                                val chartHeight = size.height - top - bottom
+                                if (chartHeight < 2.dp.toPx()) {
+                                    return@Canvas
+                                }
+                                // 每个子图用自己的 min~max 独立归一化，不能共用血压量程。
+                                val scale = ChartMath.subplotScale(item.points.map { point -> point.value })
+
+                                fun xOf(time: Long): Float =
+                                    if (xAxis != null && xSlotCount > 0) {
+                                        val slot = xSlotByTime?.get(time) ?: 0
+                                        left + chartWidth * ChartLabelLayout.evenXRatio(slot, xSlotCount)
+                                    } else if (maxTime == minTime) {
+                                        left + chartWidth / 2.0f
+                                    } else {
+                                        val ratio = (time - minTime).toDouble() / (maxTime - minTime).toDouble()
+                                        left + (ratio * chartWidth).toFloat()
+                                    }
+
+                                fun yOf(value: Double): Float =
+                                    top + chartHeight - (scale.ratio(value) * chartHeight).toFloat()
+
+                                listOf(scale.min, scale.max).forEach { value ->
+                                    val y = yOf(value)
+                                    drawLine(
+                                        color = gridColor,
+                                        start = Offset(left, y),
+                                        end = Offset(left + chartWidth, y),
+                                        strokeWidth = 1.0f,
+                                    )
+                                }
+                                val path = Path()
+                                item.points.forEachIndexed { index, point ->
+                                    val x = xOf(point.time)
+                                    val y = yOf(point.value)
+                                    if (index == 0) {
+                                        path.moveTo(x, y)
+                                    } else {
+                                        path.lineTo(x, y)
+                                    }
+                                }
+                                if (item.points.size >= 2) {
+                                    drawPath(
+                                        path = path,
+                                        color = item.color,
+                                        style = Stroke(width = 1.8.dp.toPx()),
+                                    )
+                                }
+                                item.points.forEach { point ->
+                                    val center = Offset(xOf(point.time), yOf(point.value))
+                                    drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = center)
+                                    drawCircle(color = item.color, radius = 2.2.dp.toPx(), center = center)
+                                }
+                                // 标签数量按画布宽度自适应：宽度够时全部标出（不再写死上限 8 个），
+                                // 放不下才抽稀——首末与极值优先，其余按画布等分位置补足，矩形绝不重叠。
+                                val priorityIndices =
+                                    setOf(
+                                        item.points.indices.first(),
+                                        item.points.indices.last(),
+                                        item.points.indices.minByOrNull { index -> item.points[index].value }!!,
+                                        item.points.indices.maxByOrNull { index -> item.points[index].value }!!,
+                                    )
+                                val candidates =
+                                    item.points.mapIndexed { index, point ->
+                                        LabelCandidate(
+                                            x = xOf(point.time),
+                                            width =
+                                                textMeasurer
+                                                    .measure(HealthRules.formatOneDecimal(point.value), valueStyle)
+                                                    .size.width
+                                                    .toFloat(),
+                                            priority = priorityIndices.contains(index),
+                                        )
+                                    }
+                                val placements =
+                                    LabelLayout.planThinned(
+                                        candidates = candidates,
+                                        canvasWidth = size.width,
+                                        minGap = 4.dp.toPx(),
+                                        maxLabels = candidates.size,
+                                    )
+                                candidates.forEachIndexed { index, candidate ->
+                                    if (!placements[index].draw) {
+                                        return@forEachIndexed
+                                    }
+                                    val layout =
+                                        textMeasurer.measure(
+                                            HealthRules.formatOneDecimal(item.points[index].value),
+                                            valueStyle,
+                                        )
+                                    val textWidth = layout.size.width.toFloat()
+                                    val textHeight = layout.size.height.toFloat()
+                                    val x = (candidate.x - textWidth / 2.0f).coerceIn(0.0f, size.width - textWidth)
+                                    val y =
+                                        (yOf(item.points[index].value) - textHeight - 2.dp.toPx())
+                                            .coerceAtLeast(0.0f)
+                                    drawRoundRect(
+                                        color = surfaceColor.copy(alpha = 0.85f),
+                                        topLeft = Offset(x - 2.dp.toPx(), y - 1.dp.toPx()),
+                                        size =
+                                            Size(
+                                                width = textWidth + 4.dp.toPx(),
+                                                height = textHeight + 2.dp.toPx(),
+                                            ),
+                                        cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                                    )
+                                    drawText(textLayoutResult = layout, topLeft = Offset(x, y))
+                                }
+                            }
+                        }
+                    }
+                    if (!scrollable) {
+                        SmallMultiplesAxisStrip(axisPlacements, axisLabelLayouts)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Text(
+                            text = sortedTimes.size.toString() + " 个时间点",
+                            modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+                            color = labelColor,
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
+                    // 滚到底时最后一行与屏幕底部留一点呼吸空间，不贴着系统导航条。
+                    Spacer(Modifier.height(6.dp))
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Text(
-                        text = sortedTimes.size.toString() + " 个时间点",
-                        modifier = Modifier.padding(start = 4.dp, top = 2.dp),
-                        color = labelColor,
-                        style = MaterialTheme.typography.labelSmall,
+                if (scrollable) {
+                    SmallMultiplesAxisStrip(
+                        placements = axisPlacements,
+                        labelLayouts = axisLabelLayouts,
+                        modifier = Modifier.align(Alignment.BottomCenter).background(surfaceColor),
                     )
                 }
-                // 滚到底时最后一行与屏幕底部留一点呼吸空间，不贴着系统导航条。
-                Spacer(Modifier.height(6.dp))
             }
+        }
+    }
+}
+
+/** 小多图共享的时间轴（日期刻度），横屏全屏时固定在底部不随子图滚走。 */
+@Composable
+private fun SmallMultiplesAxisStrip(
+    placements: List<AxisLabelPlacement>,
+    labelLayouts: List<TextLayoutResult>,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                // 与上方整宽图表的左右 4dp 内边距对齐，日期刻度不再左右缩进
+                .padding(horizontal = 4.dp)
+                .height(SmallMultipleAxisHeight)
+                .testTag("chart-axis"),
+    ) {
+        placements.forEach { placement ->
+            drawText(
+                textLayoutResult = labelLayouts[placement.index],
+                topLeft = Offset(placement.left, 0.0f),
+            )
         }
     }
 }
