@@ -1,6 +1,7 @@
 package com.personalmonitor.healthtracker.ui.trend
 
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
+import com.personalmonitor.healthtracker.domain.ChartLabelLayout
 import com.personalmonitor.healthtracker.domain.DailyAggregator
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import org.junit.Assert.assertEquals
@@ -128,5 +129,37 @@ class ChartModelsTest {
 
         assertEquals(2, samples.size)
         assertEquals(listOf(70.2, 70.0), bundle.pointsOf("体重").map { it.value })
+    }
+
+    @Test
+    fun `聚合视图带等距横轴，标签取桶归属日期`() {
+        // 相邻两天：一条测在深夜、一条测在零点后十分钟，真实时刻只差 20 分钟
+        val late = record(at(10, 23, 50), systolic = 130, diastolic = 85)
+        val early = record(at(11, 0, 10), systolic = 120, diastolic = 78)
+        val samples = DailyAggregator.aggregate(listOf(late, early), DailyAggregator.Grouping.DAY)
+
+        val bundle =
+            buildChartBundle(
+                ChartMetric.SYSTOLIC,
+                samples,
+                bucket = DailyAggregator.Grouping.DAY,
+            )
+
+        val axis = bundle.xAxis
+        assertTrue("聚合视图应带等距横轴", axis != null)
+        assertEquals(samples.map { it.measuredAt }, axis!!.times)
+        assertEquals(listOf("03-10", "03-11"), axis.labels)
+        // 两个桶固定占横轴两端（0 和 1），与代表时刻只差 20 分钟无关
+        assertEquals(0.0f, ChartLabelLayout.evenXRatio(0, axis.times.size), 0f)
+        assertEquals(1.0f, ChartLabelLayout.evenXRatio(1, axis.times.size), 0f)
+    }
+
+    @Test
+    fun `原始视图不带等距横轴`() {
+        val records = listOf(record(at(10, 8), systolic = 126), record(at(11, 8), systolic = 120))
+
+        val raw = buildChartBundle(ChartMetric.SYSTOLIC, records)
+
+        assertTrue(raw.xAxis == null)
     }
 }

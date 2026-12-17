@@ -154,4 +154,15 @@ class ChartLabelLayoutTest {
         assertTrue("narrow=$narrow should be fewer than wide=$wide", narrow < wide)
         assertTrue(narrow >= 8)
     }
+
+    @Test
+    fun `evenXRatio 只按桶序号等距排布`() {
+        assertEquals(0.0f, ChartLabelLayout.evenXRatio(0, 5), 1.0E-6f)
+        assertEquals(1.0f, ChartLabelLayout.evenXRatio(4, 5), 1.0E-6f)
+        assertEquals(0.25f, ChartLabelLayout.evenXRatio(1, 5) - ChartLabelLayout.evenXRatio(0, 5), 1.0E-6f)
+        // 只有一个桶时居中；越界索引被夹在 0..1
+        assertEquals(0.5f, ChartLabelLayout.evenXRatio(0, 1), 0f)
+        assertEquals(0.0f, ChartLabelLayout.evenXRatio(-1, 5), 0f)
+        assertEquals(1.0f, ChartLabelLayout.evenXRatio(9, 5), 0f)
+    }
 }

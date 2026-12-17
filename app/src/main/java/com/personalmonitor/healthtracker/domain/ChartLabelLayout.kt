@@ -19,6 +19,18 @@ object ChartLabelLayout {
     const val MAX_TIME_AXIS_LABELS = 12
 
     /**
+     * 聚合视图（按天/按周/按月）的等距横轴：按桶序号返回 0..1 的归一化位置。
+     * 只有一个桶时居中；结果只取决于桶序号与桶数，与桶内代表记录的测量时刻无关。
+     */
+    fun evenXRatio(
+        index: Int,
+        count: Int,
+    ): Float {
+        if (count <= 1) return 0.5f
+        return (index.toFloat() / (count - 1).toFloat()).coerceIn(0f, 1f)
+    }
+
+    /**
      * 时间轴日期标签：按「每格至少 minGap」和实测文本宽度算容量，
      * 在容量内均匀取样，返回互不重叠的标签位置。
      */

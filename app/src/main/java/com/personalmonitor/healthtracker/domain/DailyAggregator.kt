@@ -43,6 +43,25 @@ object DailyAggregator {
     }
 
     /**
+     * 聚合桶在横轴上的标签：按天 = 日期（月-日）、按周 = 该周周一的日期（月-日）、按月 = `yyyy-MM`。
+     * 只取桶的归属日期，与桶内代表记录实际测在几点无关。
+     */
+    fun bucketLabel(
+        epochMillis: Long,
+        grouping: Grouping,
+    ): String {
+        val date = TimeUtils.toLocalDateTime(epochMillis).toLocalDate()
+        return when (grouping) {
+            Grouping.DAY -> TimeUtils.formatMonthDay(epochMillis)
+            Grouping.WEEK -> {
+                val monday = date.minusDays((date.dayOfWeek.value - 1).toLong())
+                TimeUtils.formatMonthDay(TimeUtils.toEpochMillis(monday.atStartOfDay()))
+            }
+            Grouping.MONTH -> "${date.year}-${date.monthValue.toString().padStart(2, '0')}"
+        }
+    }
+
+    /**
      * 收缩压 / 舒张压的代表记录：优先取收缩压最高（同级再比舒张压与测量时间）的一条；
      * 整桶都没有收缩压时退化为最晚测量的一条。
      */

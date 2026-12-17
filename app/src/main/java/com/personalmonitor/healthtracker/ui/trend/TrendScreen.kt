@@ -81,8 +81,8 @@ fun TrendScreen(
         }
     val dark = isSystemInDarkTheme()
     val chartBundle =
-        remember(metric, samples, dark) {
-            buildChartBundle(metric, samples, dark)
+        remember(metric, samples, dark, sampleMode) {
+            buildChartBundle(metric, samples, dark, sampleMode.grouping)
         }
     val notes = remember(samples) { TrendAnalyzer.analyzeRecords(samples) }
     Column(
@@ -184,7 +184,7 @@ fun TrendScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 if (metric == ChartMetric.ALL && chartBundle.totalPoints > 0) {
-                    SmallMultiplesChart(series = chartBundle.series)
+                    SmallMultiplesChart(series = chartBundle.series, xAxis = chartBundle.xAxis)
                 } else if (chartBundle.totalPoints < 2) {
                     val emptyText =
                         if (allRecords.isEmpty()) {
@@ -211,6 +211,7 @@ fun TrendScreen(
                         height = CHART_HEIGHT_DP,
                         showValues = true,
                         fillBetweenSeries = metric == ChartMetric.BLOOD_PRESSURE,
+                        xAxis = chartBundle.xAxis,
                     )
                 }
                 val timePointCount = chartBundle.timePointCount

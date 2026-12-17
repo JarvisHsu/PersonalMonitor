@@ -118,8 +118,8 @@ private fun FullscreenChart(
         }
     val dark = isSystemInDarkTheme()
     val chartBundle =
-        remember(metric, aggregatedRecords, dark) {
-            buildChartBundle(metric, aggregatedRecords, dark)
+        remember(metric, aggregatedRecords, dark, sampleMode) {
+            buildChartBundle(metric, aggregatedRecords, dark, sampleMode.grouping)
         }
     Column(
         modifier =
@@ -196,6 +196,7 @@ private fun FullscreenChart(
                 // 每个子图固定 120dp 绘图带：4 行约 600dp，横屏一屏放不下，
                 // 正好用纵向滚动查看，不再把 4 行压进一屏。
                 rowHeight = FULLSCREEN_CHART_ROW_HEIGHT_DP,
+                xAxis = chartBundle.xAxis,
             )
         } else if (chartBundle.totalPoints < 2) {
             VitalsLineChart(
@@ -221,6 +222,7 @@ private fun FullscreenChart(
                 modifier = Modifier.fillMaxWidth().weight(1.0f),
                 showValues = true,
                 fillHeight = true,
+                xAxis = chartBundle.xAxis,
             )
         }
         Row(
