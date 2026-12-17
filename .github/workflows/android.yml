@@ -94,8 +94,8 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-      # 鍙戝竷鍒?GitHub Release 闇€瑕佺鍚嶅瘑閽ワ紝瀵嗛挜涓嶈杩涗粨搴擄細
-      # 鍦ㄤ粨搴?Secrets 閲岄厤缃?KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD锛?      # 鍐嶆墦寮€涓嬮潰杩欎竴姝ャ€?      #
+      # 发布到 GitHub Release 需要签名密钥，不要进仓库：
+      # 在仓库 Secrets 里配置 KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD，再打开下面这一步。
       # - name: Sign and publish release
       #   if: startsWith(github.ref, 'refs/tags/v')
       #   uses: softprops/action-gh-release@v2

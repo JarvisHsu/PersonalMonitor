@@ -2,7 +2,7 @@
 
 这份清单来自补齐单元测试时逐条挖出来的真实行为差异。按「先修纯 bug，改变现有行为的先记录」的口径处理：
 
-- **已修**：开发过程中确认是纯缺陷、修掉不影响产品语义的（见「已修复」一节）。
+- **已修**：开发过程中确认是纯缺陷、修掉不影响产品语义的（见「已修复」一节；1.8.5 起修复、原本记在「待定」的条目保留原文，并在标题下标注「已修复」与 issue / PR）。
 - **待定**：修了会改变现有对外行为或可能影响已有数据的，先记录，改动前需要产品决策。
 
 每条都写清了「现状 / 影响 / 建议」，并有对应测试在 `app/src/test/` 里锁住**当前**行为——
@@ -15,26 +15,31 @@
 ### 备份与恢复
 
 1. **`BackupCodec.decode` 不校验数值是否合法**
+   > **已修复（1.8.5，#34 / PR #37）**：只接受数字类型且在 `VitalsValidator` 量程内的值，非法 / 越界按缺失（`null`）处理。
    现状：`optInt("abc")` 得 0、`optDouble("abc")` 得 NaN，只要 `measuredAt > 0` 就构造实体入库。
    影响：手改过或损坏的备份会写进脏数据（0 mmHg、NaN 体重）。
    建议：非法值按缺失（`null`）处理，或整文件判失败并提示具体条目。
 
 2. **不校验 `app` 标识**
+   > **已修复（1.8.5，#34 / PR #37）**：`decode` 校验 `app == "personal-monitor"`，缺失或不符返回失败。
    现状：`encode` 会写 `"app": "personal-monitor"`，`decode` 从不检查；任意 `{"version":1,"records":[...]}` 都能导入。
    影响：误选其它 JSON 文件也会被当成备份。
    建议：`decode` 校验 `app` 字段，不符时失败。
 
 3. **接受「没有任何指标」的记录**
+   > **已修复（1.8.5，#34 / PR #37）**：`decode` 与导入路径都过滤 `!hasAnyValue()`。
    现状：`VitalsRecordEntity.hasAnyValue()` 全仓库无调用方；只有 `measuredAt` 的记录能入库、能被导出。
    影响：列表里出现空记录，聚合时还可能被选为代表值。
    建议：decode 与导入两条路径都过滤 `!hasAnyValue()`。
 
 4. **NaN / Infinity 体重会让导出整体失败**
+   > **已修复（1.8.5，#34 / PR #37）**：`encode` 跳过非有限 `weightKg`，导出失败文案改为中文可读提示。
    现状：`JSONObject.put` 对非有限浮点抛 `JSONException: JSON does not allow non-finite numbers`，异常原文直接显示在 UI。
    影响：一条脏数据导致整个备份导出失败，且提示是英文技术信息。
    建议：序列化前过滤/置空非有限值，异常信息改成中文可读文案。
 
 5. **无效档案被静默丢弃**
+   > **已修复（1.8.5，#34 / PR #37）**：`BackupPayload.profileDropped`，导入确认弹窗提示「档案未恢复」。
    现状：备份里的档案姓名空白或身高 ≤ 0 时 `profile = null`，界面只提示记录导入成功。
    影响：用户以为档案也恢复了。
    建议：附带提示「档案未恢复」。
@@ -44,7 +49,7 @@
 6. **`LabelLayout.plan` 不知道画布边界**
    现状：只在相对间距上避让；调用方在规划之后才把文本 x 夹到画布内。
    影响：贴边标签被夹取后同层间距可能小于 `minGap`，出现重叠。
-   进展：横屏「全部」小多图已改用 `LabelLayout.planThinned`（传入画布宽度、抽稀到最多 8 个、首末与极值优先），
+   进展：横屏「全部」小多图已改用 `LabelLayout.planThinned`（传入画布宽度、按宽度自适应标签数量、首末与极值优先），
    单折线图仍走旧的 `plan`。
    建议：把画布宽/高作为参数传入 `plan`，规划时一并约束。
 
@@ -98,11 +103,13 @@
 ### 页面级（屏幕测试时发现）
 
 16. **「今天的记录」跨午夜不会自动滚动**
+    > **已修复（1.8.5，#35 / PR #39）**：`rememberToday(clock)` 在 `ON_RESUME` 时按新日期重算 `todayStart`。
     现状：`todayStart` 只在 `ON_RESUME` 时刷新（`RecordScreen.kt`）。
     影响：应用一直在前台跨过 0 点后，列表仍按前一天的起点过滤。
     建议：加定时器或每次保存后刷新。
 
 17. **导出页的日期区间不可注入、跨天不刷新**
+    > **已修复（1.8.5，#35 / PR #39）**：`ExportScreen` 增加 `clock` 参数 + `rememberToday`，默认 7 天窗口随跨天刷新。
     现状：`startDate/endDate` 在 `remember` 里取一次 `LocalDate.now()`。
     影响：应用跨过午夜后区间还是旧的；测试也无法覆盖非空初始态。
     建议：抽出 `clock`/`LocalDate.now()` 注入点，或在 `ON_RESUME` 时刷新。
@@ -136,6 +143,7 @@
     建议：改为「全部指标」「全部时间」。
 
 24. **趋势页的时间范围是首次组合时的快照**
+    > **已修复（1.8.5，#35 / PR #39）**：`TrendScreen` 增加 `clock` 参数 + `rememberToday`，`startMillis = remember(range, today) { range.startMillis(clock()) }`。
     现状：`remember(range) { range.startMillis() }` 把 `System.currentTimeMillis()` 固化。
     影响：页面停留跨零点后「近 7 天」不会滚动。
 
