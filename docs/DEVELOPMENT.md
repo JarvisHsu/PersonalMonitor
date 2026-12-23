@@ -3,7 +3,7 @@
 协作流程（拉分支、提 PR、rebase、合并前检查）见 [CONTRIBUTING.md](../CONTRIBUTING.md)。
 
 给要在这个仓库里改功能的人（包括未来的自己）。先说结论：**改代码前先看测试**，
-`app/src/test/` 里已经按层放了 74 个测试套件、606 个用例，每一层都有各自的写法。
+`app/src/test/` 里已经按层放了 77 个测试套件、619 个用例，每一层都有各自的写法。
 
 ## 一、改一个功能，动哪几个文件
 
@@ -75,7 +75,7 @@ CI（`.github/workflows/android.yml`）就是这三步 + 打 tag 时出 release 
 
 ## 六、发布
 
-1. 改 `app/build.gradle.kts` 里的 `versionCode` / `versionName`
+1. 按 [CONTRIBUTING.md](../CONTRIBUTING.md)「版本号规则」改 `app/build.gradle.kts` 里的 `versionName` 与 `versionCode`
 2. 打 tag：`git tag v1.9.0 && git push origin v1.9.0`
 3. CI 的 `release` job 会产出 `app-release-unsigned.apk`
 
