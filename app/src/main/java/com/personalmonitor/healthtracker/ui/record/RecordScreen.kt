@@ -43,6 +43,7 @@ import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.LlmConfigStore
 import com.personalmonitor.healthtracker.data.ProfileEntity
 import com.personalmonitor.healthtracker.data.VitalsRecordEntity
+import com.personalmonitor.healthtracker.data.diagnostics.Diagnostics
 import com.personalmonitor.healthtracker.domain.HealthRules
 import com.personalmonitor.healthtracker.domain.SaveFeedback
 import com.personalmonitor.healthtracker.domain.TimeUtils
@@ -126,10 +127,24 @@ fun RecordScreen(
     // 手动选过时间（补录）则完全保留用户的选择。
     LaunchedEffect(form.timeManuallySet, today) {
         if (!form.timeManuallySet) {
-            form = refreshDefaultMeasurementTime(form, clock())
+            fun refreshOnce() {
+                val before = form
+                val after = refreshDefaultMeasurementTime(before, clock())
+                if (after.measuredAt != before.measuredAt && before.hasUserEdits) {
+                    // 填过数值的表单跨天/从旧保存状态恢复后回滚到当前时间，诊断日志留痕。
+                    Diagnostics.event(
+                        "TIME_ROLLOVER",
+                        "from" to TimeUtils.formatFull(before.measuredAt),
+                        "to" to TimeUtils.formatFull(after.measuredAt),
+                        "today" to today.toString(),
+                    )
+                }
+                form = after
+            }
+            refreshOnce()
             while (true) {
                 delay(DEFAULT_TIME_REFRESH_MILLIS)
-                form = refreshDefaultMeasurementTime(form, clock())
+                refreshOnce()
             }
         }
     }
@@ -206,6 +221,23 @@ fun RecordScreen(
                                             pulse?.let { "脉搏 $it" },
                                             weight?.let { "体重 ${HealthRules.formatOneDecimal(it)}" },
                                         ).joinToString(" · ")
+                                    // 只记时间与开关，不记健康数值：排查「记错日期」类问题靠这几项。
+                                    val kinds =
+                                        listOfNotNull(
+                                            "BP".takeIf { systolic != null || diastolic != null },
+                                            "PULSE".takeIf { pulse != null },
+                                            "WEIGHT".takeIf { weight != null },
+                                        ).joinToString(",")
+                                    Diagnostics.event(
+                                        "RECORD_SAVE",
+                                        "now" to TimeUtils.formatFull(now),
+                                        "formTime" to TimeUtils.formatFull(form.measuredAt),
+                                        "savedAt" to TimeUtils.formatFull(savedAt),
+                                        "daysAgo" to TimeUtils.daysAgoOf(savedAt, now),
+                                        "manual" to form.timeManuallySet,
+                                        "edited" to form.hasUserEdits,
+                                        "kinds" to kinds,
+                                    )
                                     scope.launch {
                                         repository.addRecord(
                                             VitalsRecordEntity(
@@ -345,6 +377,11 @@ fun RecordScreen(
                 onDismiss = { showTimePicker = false },
                 onConfirm = { millis ->
                     form = form.copy(measuredAt = millis, timeManuallySet = true)
+                    Diagnostics.event(
+                        "TIME_PICKED",
+                        "picked" to TimeUtils.formatFull(millis),
+                        "daysAgo" to TimeUtils.daysAgoOf(millis, clock()),
+                    )
                     showTimePicker = false
                 },
             )
@@ -382,6 +419,11 @@ fun RecordScreen(
                 store = llmStore,
                 onDismiss = { showQuickFill = false },
                 onParsed = { parsed ->
+                    Diagnostics.event(
+                        "QUICKFILL_PARSED",
+                        "measuredAt" to (parsed.measuredAt?.let { TimeUtils.formatFull(it) } ?: "-"),
+                        "daysAgo" to (parsed.measuredAt?.let { TimeUtils.daysAgoOf(it, clock()) } ?: "-"),
+                    )
                     val current = form
                     form =
                         current.copy(

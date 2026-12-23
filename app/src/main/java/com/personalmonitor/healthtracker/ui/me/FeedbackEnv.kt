@@ -40,9 +40,24 @@ object FeedbackEnv {
             locale = Locale.getDefault(),
         )
 
-    /** 「描述 + 空行 + 环境信息」，复制与分享共用同一份文本。 */
+    /**
+     * 「描述 + 空行 + 环境信息 +（可选）诊断日志」，复制与分享共用同一份文本。
+     *
+     * [diagnostics] 为空时不追加任何内容，保持旧格式兼容；日志里的字段由 [DiagnosticsLog]
+     * 的调用点约束，不包含健康数值与个人信息。
+     */
     fun withDescription(
         description: String,
         env: String,
-    ): String = description.trimEnd() + "\n\n" + env
+        diagnostics: String = "",
+    ): String =
+        buildString {
+            append(description.trimEnd())
+            append("\n\n")
+            append(env)
+            if (diagnostics.isNotBlank()) {
+                append("\n\n诊断日志：\n")
+                append(diagnostics.trim())
+            }
+        }
 }

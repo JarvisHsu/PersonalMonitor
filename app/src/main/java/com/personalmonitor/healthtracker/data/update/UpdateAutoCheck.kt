@@ -2,6 +2,7 @@ package com.personalmonitor.healthtracker.data.update
 
 import android.content.Context
 import android.util.Log
+import com.personalmonitor.healthtracker.data.diagnostics.Diagnostics
 import com.personalmonitor.healthtracker.domain.update.UpdateSchedule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,19 +34,23 @@ object UpdateAutoCheck {
                 runCatching { checker.check(currentVersionName, currentVersionCode) }
                     .getOrElse {
                         Log.w(TAG, "自动检查更新失败，静默降级", it)
+                        Diagnostics.event("UPDATE_CHECK", "result" to "failed", "error" to it.javaClass.simpleName)
                         return@withContext prefs.availableRelease()?.versionName
                     }
             when (result) {
                 is UpdateCheckResult.Available -> {
                     prefs.saveAvailable(result.release)
+                    Diagnostics.event("UPDATE_CHECK", "result" to "available", "version" to result.release.versionName)
                     result.release.versionName
                 }
                 UpdateCheckResult.UpToDate -> {
                     prefs.clearAvailable()
+                    Diagnostics.event("UPDATE_CHECK", "result" to "up_to_date")
                     null
                 }
                 is UpdateCheckResult.Unavailable -> {
                     Log.i(TAG, "自动检查更新不可用：${result.reason}")
+                    Diagnostics.event("UPDATE_CHECK", "result" to "unavailable")
                     prefs.availableRelease()?.versionName
                 }
             }

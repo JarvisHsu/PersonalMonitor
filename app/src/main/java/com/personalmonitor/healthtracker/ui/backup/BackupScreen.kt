@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.personalmonitor.healthtracker.data.BackupStampStore
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.ProfileEntity
+import com.personalmonitor.healthtracker.data.diagnostics.Diagnostics
 import com.personalmonitor.healthtracker.domain.BackupCodec
 import com.personalmonitor.healthtracker.domain.BackupPayload
 import com.personalmonitor.healthtracker.domain.BackupResult
@@ -93,8 +94,14 @@ fun BackupScreen(
                     if (failure == null) {
                         // 只有真的写成功才记时间戳，导入与失败都不记
                         backupStampStore.markBackedUp()
+                        Diagnostics.event("BACKUP_EXPORT", "result" to "ok", "count" to result.getOrThrow())
                         report("已导出 ${result.getOrThrow()} 条记录", false)
                     } else {
+                        Diagnostics.event(
+                            "BACKUP_EXPORT",
+                            "result" to "failed",
+                            "error" to failure.javaClass.simpleName,
+                        )
                         report("导出失败：写入备份文件出错，请重试", true)
                     }
                 }
@@ -122,8 +129,18 @@ fun BackupScreen(
                         }
                     busy = false
                     when (result) {
-                        is BackupResult.Failure -> report(result.message, true)
+                        is BackupResult.Failure -> {
+                            Diagnostics.event("BACKUP_IMPORT", "stage" to "decode", "result" to "failed")
+                            report(result.message, true)
+                        }
                         is BackupResult.Success -> {
+                            Diagnostics.event(
+                                "BACKUP_IMPORT",
+                                "stage" to "decode",
+                                "result" to "ok",
+                                "records" to result.payload.records.size,
+                                "profile" to (result.payload.profile != null),
+                            )
                             if (result.payload.records.isEmpty()) {
                                 report("备份文件里没有记录", true)
                             } else {
@@ -159,6 +176,14 @@ fun BackupScreen(
             busy = false
             pendingImport = null
             val (added, skipped) = executed
+            Diagnostics.event(
+                "BACKUP_IMPORT",
+                "stage" to "apply",
+                "result" to "ok",
+                "replaceAll" to replaceAll,
+                "added" to added,
+                "skipped" to skipped,
+            )
             val skippedText = if (skipped > 0) "，跳过 $skipped 条重复记录" else ""
             report("恢复完成：新增 $added 条$skippedText", false)
         }

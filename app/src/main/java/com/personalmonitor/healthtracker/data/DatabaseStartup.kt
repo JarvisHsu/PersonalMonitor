@@ -2,6 +2,7 @@ package com.personalmonitor.healthtracker.data
 
 import android.content.Context
 import android.util.Log
+import com.personalmonitor.healthtracker.data.diagnostics.Diagnostics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,25 +46,32 @@ object DatabaseStartup {
                     HealthDatabase.get(appContext)
                 } catch (e: SnapshotFailedException) {
                     Log.e(TAG, "升级前快照失败，拒绝打开数据库", e)
+                    Diagnostics.event("DB_INIT", "result" to "snapshot_failed", "error" to e.javaClass.simpleName)
                     return@withContext DatabaseStartupResult.Blocked(e.userMessage, e.describe())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "数据库初始化失败", e)
+                    Diagnostics.event("DB_INIT", "result" to "failed", "error" to e.javaClass.simpleName)
                     return@withContext DatabaseStartupResult.Blocked(UNKNOWN_FAILURE_MESSAGE, e.describe())
                 }
 
             val snapshot =
                 HealthDatabase.consumeUpgradeSnapshot()
-                    ?: return@withContext DatabaseStartupResult.Ready(database)
+            if (snapshot == null) {
+                Diagnostics.event("DB_INIT", "result" to "ready", "snapshot" to false)
+                return@withContext DatabaseStartupResult.Ready(database)
+            }
 
             try {
                 DatabaseIntegrityVerifier(snapshot).verify(database)
+                Diagnostics.event("DB_INIT", "result" to "ready", "snapshot" to true)
                 DatabaseStartupResult.Ready(database)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "升级后校验失败，准备用快照 ${snapshot.name} 回滚", e)
+                Diagnostics.event("DB_INIT", "result" to "migrate_failed", "error" to e.javaClass.simpleName)
                 val restored = restoreSnapshot(appContext, database, snapshot)
                 DatabaseStartupResult.Blocked(
                     if (restored) INTEGRITY_FAILED_MESSAGE else AUTO_RESTORE_FAILED_MESSAGE,
