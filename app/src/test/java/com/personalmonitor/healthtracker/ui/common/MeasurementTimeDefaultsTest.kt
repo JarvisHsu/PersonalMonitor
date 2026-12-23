@@ -3,6 +3,7 @@ package com.personalmonitor.healthtracker.ui.common
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDateTime
 
 /**
  * 默认测量时间刷新规则（issue #19 第 4 项）。
@@ -70,5 +71,23 @@ class MeasurementTimeDefaultsTest {
 
         assertEquals(blank.copy(measuredAt = now), refreshed)
         assertEquals(TimeUtils.formatFull(now), TimeUtils.formatFull(refreshed.measuredAt))
+    }
+
+    @Test
+    fun `填过数值后跨天默认时间回到当前时间`() {
+        val yesterday = TimeUtils.toEpochMillis(LocalDateTime.of(2026, 12, 22, 23, 50))
+        val today = TimeUtils.toEpochMillis(LocalDateTime.of(2026, 12, 23, 8, 35))
+        val edited = VitalsFormState(systolic = "120", measuredAt = yesterday)
+
+        assertEquals(today, refreshDefaultMeasurementTime(edited, today).measuredAt)
+    }
+
+    @Test
+    fun `手动选过的时间跨天保持不变`() {
+        val yesterday = TimeUtils.toEpochMillis(LocalDateTime.of(2026, 12, 22, 21, 0))
+        val today = TimeUtils.toEpochMillis(LocalDateTime.of(2026, 12, 23, 8, 35))
+        val manual = VitalsFormState(measuredAt = yesterday, timeManuallySet = true)
+
+        assertEquals(yesterday, refreshDefaultMeasurementTime(manual, today).measuredAt)
     }
 }

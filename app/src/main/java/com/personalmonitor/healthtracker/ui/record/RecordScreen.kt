@@ -94,7 +94,9 @@ fun RecordScreen(
         }
 
     // 旋转 / Activity 重建时保留尚未提交的输入，避免用户重新填写。
-    var form by rememberSaveable(stateSaver = VitalsFormState.Saver) { mutableStateOf(VitalsFormState()) }
+    var form by rememberSaveable(stateSaver = VitalsFormState.Saver) {
+        mutableStateOf(VitalsFormState(measuredAt = clock()))
+    }
     var error by remember { mutableStateOf<String?>(null) }
     var showTimePicker by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<VitalsRecordEntity?>(null) }
@@ -119,10 +121,12 @@ fun RecordScreen(
         }
     }
 
-    // 默认测量时间：表单还空着时每分钟跟随当前时间刷新；用户一旦填过数值或手动改过时间就停住。
-    // 旧行为是页面打开时取一次 now，停留几分钟再保存会记成旧时刻（issue #19 第 4 项）。
-    LaunchedEffect(form.hasUserEdits) {
-        if (!form.hasUserEdits) {
+    // 默认测量时间：没手动选过时间就跟随当前时间——空表单每分钟刷新；填过数值当天内固定，
+    // 跨天或从旧日期的保存状态恢复时立即改回 now，避免今天保存却记到昨天。
+    // 手动选过时间（补录）则完全保留用户的选择。
+    LaunchedEffect(form.timeManuallySet, today) {
+        if (!form.timeManuallySet) {
+            form = refreshDefaultMeasurementTime(form, clock())
             while (true) {
                 delay(DEFAULT_TIME_REFRESH_MILLIS)
                 form = refreshDefaultMeasurementTime(form, clock())
@@ -186,7 +190,15 @@ fun RecordScreen(
                                 is VitalsValidator.Result.Error -> error = result.message
                                 VitalsValidator.Result.Ok -> {
                                     error = null
-                                    val savedAt = form.measuredAt
+                                    val now = clock()
+                                    // 没手动选过时间时，保存前再兜底一次：日期已经变了就用 now，
+                                    // 不允许把今天的记录写成昨天的日期（跨天 / 旧保存状态恢复）。
+                                    val savedAt =
+                                        if (form.timeManuallySet) {
+                                            form.measuredAt
+                                        } else {
+                                            refreshDefaultMeasurementTime(form, now).measuredAt
+                                        }
                                     val summary =
                                         listOfNotNull(
                                             systolic?.let { "高压 $it" },
@@ -202,17 +214,17 @@ fun RecordScreen(
                                                 diastolic = diastolic,
                                                 pulse = pulse,
                                                 weightKg = weight,
-                                                createdAt = clock(),
+                                                createdAt = now,
                                                 periodTag = form.period,
                                             ),
                                         )
                                         // 保存成功先收起软键盘，否则下方「已保存」提示与今天的记录都被挡住。
                                         keyboardController?.hide()
-                                        form = VitalsFormState()
+                                        form = VitalsFormState(measuredAt = clock())
                                         saveMessage =
                                             SaveFeedback.message(
                                                 measuredAt = savedAt,
-                                                now = clock(),
+                                                now = now,
                                                 summary = summary,
                                             )
                                     }
