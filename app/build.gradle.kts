@@ -39,9 +39,9 @@ android {
                 .get()
                 .toInt()
 
-        // 版本号与原发布版一致；后续迭代在这里递增
-        versionCode = 22
-        versionName = "1.8.6"
+        // 版本号规则见 CONTRIBUTING.md「版本号规则」：versionCode = major * 10000 + minor * 100 + patch
+        versionCode = 10900
+        versionName = "1.9.0"
 
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
