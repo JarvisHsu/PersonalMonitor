@@ -19,12 +19,14 @@ import com.personalmonitor.healthtracker.data.HealthDatabase
 import com.personalmonitor.healthtracker.data.HealthRepository
 import com.personalmonitor.healthtracker.data.LlmConfigStore
 import com.personalmonitor.healthtracker.data.ProfileEntity
+import com.personalmonitor.healthtracker.data.diagnostics.Diagnostics
 import com.personalmonitor.healthtracker.domain.TimeUtils
 import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -80,10 +82,14 @@ class RecordSaveDayRolloverTest {
                 .build()
         repository = HealthRepository(database.profileDao(), database.vitalsRecordDao())
         llmStore = LlmConfigStore(context)
+        Diagnostics.resetForTest()
+        Diagnostics.init(context)
+        Diagnostics.clear()
     }
 
     @After
     fun tearDown() {
+        Diagnostics.resetForTest()
         database.close()
     }
 
@@ -130,6 +136,10 @@ class RecordSaveDayRolloverTest {
                     .single()
             }
         assertEquals("2026-12-23 08:35", TimeUtils.formatFull(saved.measuredAt))
+        val logs = Diagnostics.text()
+        assertTrue(logs.contains("TIME_ROLLOVER from=2026-12-22 21:05 to=2026-12-23 08:35"))
+        assertTrue(logs.contains("RECORD_SAVE now=2026-12-23 08:35 formTime=2026-12-23 08:35"))
+        assertTrue(logs.contains("savedAt=2026-12-23 08:35 daysAgo=0 manual=false edited=true"))
     }
 
     @Test
@@ -175,6 +185,9 @@ class RecordSaveDayRolloverTest {
                     .single()
             }
         assertEquals("2026-12-23 08:35", TimeUtils.formatFull(saved.measuredAt))
+        val logs = Diagnostics.text()
+        assertTrue(logs.contains("RECORD_SAVE now=2026-12-23 08:35 formTime=2026-12-23 08:35"))
+        assertTrue(logs.contains("kinds=BP"))
     }
 
     @Test
@@ -225,6 +238,9 @@ class RecordSaveDayRolloverTest {
                     .single()
             }
         assertEquals("2026-12-23 00:02", TimeUtils.formatFull(saved.measuredAt))
+        val logs = Diagnostics.text()
+        assertTrue(logs.contains("TIME_ROLLOVER from=2026-12-22 23:58 to=2026-12-23 00:02"))
+        assertTrue(logs.contains("savedAt=2026-12-23 00:02 daysAgo=0"))
     }
 
     private companion object {

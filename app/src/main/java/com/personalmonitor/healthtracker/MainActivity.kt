@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.personalmonitor.healthtracker.data.DatabaseStartup
 import com.personalmonitor.healthtracker.data.DatabaseStartupResult
 import com.personalmonitor.healthtracker.data.HealthRepository
+import com.personalmonitor.healthtracker.data.diagnostics.Diagnostics
 import com.personalmonitor.healthtracker.data.update.UpdateAutoCheck
 import com.personalmonitor.healthtracker.data.update.UpgradeAlert
 import com.personalmonitor.healthtracker.data.update.UpgradeBaselineGuard
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Diagnostics.init(applicationContext)
         setContent {
             PersonalMonitorTheme {
                 Surface(

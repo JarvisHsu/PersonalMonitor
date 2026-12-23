@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -33,23 +34,28 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.personalmonitor.healthtracker.data.diagnostics.Diagnostics
 
 /**
  * 「反馈与建议」弹窗：不登录也能把问题或建议带走。
  *
- * 三条出口共用同一份文本「描述 + 空行 + 环境信息」：复制到剪贴板、发给其他应用、
- * 或仍去 GitHub 提 issue。描述为空时前两条禁用；取消/关闭后输入清空。
+ * 三条出口共用同一份文本「描述 + 空行 + 环境信息 +（默认附带）诊断日志」：复制到剪贴板、
+ * 发给其他应用、或仍去 GitHub 提 issue。描述为空时前两条禁用；取消/关闭后输入清空。
+ * 诊断日志只含事件与时间等元数据，不含健康数值；用户可以取消勾选不带。
  */
 @Composable
 fun FeedbackDialog(
     onDismiss: () -> Unit,
     onOpenGitHub: () -> Unit,
     envText: String = FeedbackEnv.current(),
+    diagnosticsText: String = Diagnostics.text(),
 ) {
     val context = LocalContext.current
     var description by rememberSaveable { mutableStateOf("") }
+    var attachLogs by rememberSaveable { mutableStateOf(true) }
     val canSubmit = description.isNotBlank()
-    val payload = FeedbackEnv.withDescription(description, envText)
+    val logs = diagnosticsText.trim()
+    val payload = FeedbackEnv.withDescription(description, envText, if (attachLogs) logs else "")
 
     val dismiss: () -> Unit = {
         description = ""
@@ -112,6 +118,39 @@ fun FeedbackDialog(
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
+                if (logs.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = attachLogs,
+                            onCheckedChange = { attachLogs = it },
+                            modifier = Modifier.testTag(LOGS_TOGGLE_TAG),
+                        )
+                        Text(
+                            text = "附带诊断日志（${logs.lines().size} 条，不含健康数值）",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (attachLogs) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                        ) {
+                            Text(
+                                text = diagnosticPreview(logs),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -150,3 +189,19 @@ private const val CLIP_LABEL = "反馈与建议"
 
 /** Compose 测试用它定位多行输入框。 */
 internal const val DESCRIPTION_TAG = "feedback-description"
+
+/** Compose 测试用它定位「附带诊断日志」勾选框。 */
+internal const val LOGS_TOGGLE_TAG = "feedback-logs-toggle"
+
+/** 弹窗里只预览最近 [maxLines] 行；完整日志随文本一起复制/分享。 */
+internal fun diagnosticPreview(
+    logs: String,
+    maxLines: Int = 6,
+): String {
+    val lines = logs.trim().lines()
+    return if (lines.size <= maxLines) {
+        lines.joinToString("\n")
+    } else {
+        "…\n" + lines.takeLast(maxLines).joinToString("\n")
+    }
+}

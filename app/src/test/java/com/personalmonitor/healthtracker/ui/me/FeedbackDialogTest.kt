@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.personalmonitor.healthtracker.ui.theme.PersonalMonitorTheme
@@ -121,6 +122,52 @@ class FeedbackDialogTest {
     }
 
     @Test
+    fun `默认附带诊断日志且复制内容包含日志`() {
+        val logs =
+            "2026-12-23 08:35:00 APP_START version=1.9.0\n" +
+                "2026-12-23 08:36:00 RECORD_SAVE daysAgo=0"
+        render(diagnosticsText = logs)
+        compose.onNodeWithTag(DESCRIPTION_TAG).performTextInput("保存后日期不对")
+
+        compose.onNodeWithText("附带诊断日志", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("RECORD_SAVE", substring = true).assertExists()
+        compose.onNodeWithText("复制").performScrollTo().performClick()
+
+        val clipboard =
+            ApplicationProvider
+                .getApplicationContext<Context>()
+                .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals(
+            "保存后日期不对\n\n$env\n\n诊断日志：\n$logs",
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                ?.toString(),
+        )
+    }
+
+    @Test
+    fun `取消勾选附带诊断日志后复制不含日志`() {
+        render(diagnosticsText = "2026-12-23 08:35:00 APP_START version=1.9.0")
+        compose.onNodeWithTag(DESCRIPTION_TAG).performTextInput("希望支持导出 CSV")
+
+        compose.onNodeWithTag(LOGS_TOGGLE_TAG).performScrollTo().performClick()
+        compose.onNodeWithText("复制").performScrollTo().performClick()
+
+        val clipboard =
+            ApplicationProvider
+                .getApplicationContext<Context>()
+                .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals(
+            "希望支持导出 CSV\n\n$env",
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                ?.toString(),
+        )
+    }
+
+    @Test
     fun `取消关闭后再打开输入已清空`() {
         compose.setContent {
             PersonalMonitorTheme {
@@ -130,6 +177,7 @@ class FeedbackDialogTest {
                         onDismiss = { open = false },
                         onOpenGitHub = {},
                         envText = env,
+                        diagnosticsText = "",
                     )
                 } else {
                     TextButton(onClick = { open = true }) { Text("重新打开") }
@@ -160,7 +208,7 @@ class FeedbackDialogTest {
     fun `默认环境信息包含版本与机型`() {
         compose.setContent {
             PersonalMonitorTheme {
-                FeedbackDialog(onDismiss = {}, onOpenGitHub = {})
+                FeedbackDialog(onDismiss = {}, onOpenGitHub = {}, diagnosticsText = "")
             }
         }
 
@@ -173,6 +221,7 @@ class FeedbackDialogTest {
     private fun render(
         onDismiss: () -> Unit = {},
         onOpenGitHub: () -> Unit = {},
+        diagnosticsText: String = "",
     ) {
         compose.setContent {
             PersonalMonitorTheme {
@@ -180,6 +229,7 @@ class FeedbackDialogTest {
                     onDismiss = onDismiss,
                     onOpenGitHub = onOpenGitHub,
                     envText = env,
+                    diagnosticsText = diagnosticsText,
                 )
             }
         }
